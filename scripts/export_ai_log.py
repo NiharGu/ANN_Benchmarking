@@ -19,10 +19,20 @@ def main():
     if Path(meta["cwd"]).resolve() != root.parent.resolve():
         raise ValueError("Session belongs to a different workspace")
     messages = []
+    tool_calls = []
+    question_ids = set()
     for item in lines:
         if item.get("type") != "response_item":
             continue
         payload = item["payload"]
+        if payload.get("type") in ("custom_tool_call", "function_call"):
+            tool_calls.append({"timestamp": item.get("timestamp"),
+                               **{key: payload[key] for key in ("type", "name", "input", "arguments", "call_id") if key in payload}})
+            if "request_user_input" in payload.get("name", ""):
+                question_ids.add(payload.get("call_id"))
+        if payload.get("type") in ("custom_tool_call_output", "function_call_output") and payload.get("call_id") in question_ids:
+            tool_calls.append({"timestamp": item.get("timestamp"), "type": "user_question_reply",
+                               "call_id": payload["call_id"], "output": payload.get("output")})
         if payload.get("type") == "message" and payload.get("role") in ("user", "assistant"):
             text = "\n".join(block.get("text", "") for block in payload.get("content", [])
                              if block.get("type") in ("input_text", "output_text", "text"))
@@ -35,8 +45,10 @@ def main():
     directory = root.parent / "ai_log"
     directory.mkdir(exist_ok=True)
     (directory / "conversation.json").write_text(json.dumps(messages, indent=2, ensure_ascii=False) + "\n")
+    (directory / "tool_calls.json").write_text(json.dumps(tool_calls, indent=2, ensure_ascii=False) + "\n")
     (directory / "transcript_manifest.json").write_text(json.dumps({"complete": args.complete,
-        "files": ["conversation.json"], "note": "Visible user prompts and assistant responses; internal reasoning and system instructions excluded."}, indent=2) + "\n")
+        "files": ["conversation.json", "tool_calls.json"],
+        "note": "Visible user prompts, assistant responses, generated tool inputs/code and question replies; internal reasoning and system instructions excluded."}, indent=2) + "\n")
     print(f"Exported {len(messages)} messages; complete={args.complete}")
 
 

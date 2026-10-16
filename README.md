@@ -80,6 +80,28 @@ after the hypothesis registration. It updates completed full-data tickets in
 `../Plan.md`. Follow progress with `tail -f full.log`; rerun the wrapper after an
 interruption to resume. Keep compute source unchanged during a measurement run.
 
+For a run that survives closing a terminal, launch the supervisor on the host:
+
+```bash
+nohup .venv/bin/python scripts/background_run.py > job.log 2>&1 < /dev/null &
+.venv/bin/python scripts/background_run.py --status
+```
+
+The supervisor holds an exclusive process lock and updates a heartbeat every ten
+seconds in `.cache/full_job.json`. It records completion or the failing exit
+code. A sandboxed terminal may terminate its descendants when the session ends;
+use a normal host terminal for detached execution. `full.log` is append-only
+across supervised resumes. The supervisor never invents completion from an old
+log entry.
+
+An optional `--session /path/to/rollout.jsonl` on the supervisor exports that
+session after the full run finishes, refreshes the AI inventory, builds the
+registered archive and performs its cache-free extracted quick reproduction.
+Use this only when that session contains all AI work used for the project. The
+archive and `../submission_verification.json` are recorded in the supervisor
+state only after every step succeeds. Completed full artifacts are SHA-256
+audited; packaging rejects any that changed after that audit.
+
 ## Measurement protocol
 
 - Original query positions 0-4999 tune settings; 5000-9999 report final results.
@@ -178,7 +200,7 @@ ensure Git is clean. Then:
 
 ```bash
 .venv/bin/python scripts/provenance.py
-.venv/bin/python scripts/package_submission.py --rollnumber YOUR_ROLL_NUMBER
+.venv/bin/python scripts/package_submission.py --rollnumber 2024115002
 ```
 
 The packager rejects quick results, incomplete full-data cardinalities, dirty
@@ -189,3 +211,12 @@ It refuses to overwrite an existing archive. Extract the archive to a temporary
 directory, install requirements, and run its quick command with `--data-dir`
 pointing to the external originals. Submit `<rollnumber>_A3.zip` on Moodle by
 25 October 2026, 23:59 IST.
+
+To perform that extraction/reproduction check automatically:
+
+```bash
+.venv/bin/python scripts/verify_archive.py ../2024115002_A3.zip --data-dir .. --record ../submission_verification.json
+```
+
+The registered default roll number is `2024115002`; omitting `--rollnumber` uses
+`configs/submission.json`. An explicit argument overrides that default.

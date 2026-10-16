@@ -1,6 +1,7 @@
 """Validate and allowlist a full-data submission. Never packages quick results."""
 import argparse
 import csv
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -34,11 +35,41 @@ def checked_sources(root, output, ai_log):
                            row["hypothesis_commit"], row["source_commit"]], capture_output=True).returncode:
             raise ValueError("Hypothesis commit must precede measured source revision")
     validate(rows)
+    summary = json.loads((root / "docs" / "records" / "full.json").read_text())
+    if {r["fingerprint"] for r in rows} != {summary["fingerprint"]} or summary["profile"]["mode"] != "full":
+        raise ValueError("Results and full measurement summary have different provenance")
+    if summary["fingerprint"][:16] not in PdfReader(report).pages[0].extract_text():
+        raise ValueError("Report does not identify this measurement fingerprint")
+    for row in rows:
+        scores = json.loads(row["scores_json"])
+        if len(scores) != row["query_count"] or any(not 0 <= s <= 1 for s in scores):
+            raise ValueError("Per-query recall records are incomplete")
+        if abs(sum(scores) / len(scores) - row["recall"]) > 1e-12:
+            raise ValueError("Reported recall disagrees with per-query records")
+        if row["index_bytes"] <= 0 or row["build_s"] < 0:
+            raise ValueError("Invalid build/size measurement")
     expected = {"sift": 1000000, "glove": 1183514}
     for name, n in expected.items():
         selected = [r for r in rows if r["dataset"] == name and r["split"] == "final"]
         if not selected or any(int(r["vector_count"]) != n or r["query_count"] != 5000 for r in selected):
             raise ValueError("Full-data cardinalities are incomplete")
+        if {r["kind"] for r in selected} != {"exact", "hnsw", "ivf_flat", "ivf_pq"}:
+            raise ValueError("Full-data index families are incomplete")
+        if summary["datasets"][name]["stored_agreement"] != 1:
+            raise ValueError("Full-data stored neighbour validation is incomplete")
+    for ratio in (1, 4, 16, 64):
+        synthetic = [r for r in rows if r["dataset"] == f"clusters-{ratio}" and r["split"] == "final"]
+        if {r["kind"] for r in synthetic} != {"hnsw", "ivf_flat"} or any(
+                int(r["vector_count"]) != 100000 or r["query_count"] != 1000 for r in synthetic):
+            raise ValueError("Synthetic experiment conditions are incomplete")
+    artifact_hashes = json.loads((root / "docs" / "records" / "full_artifacts.json").read_text())
+    expected_artifacts = {"report.pdf", "results/results.csv"} | {
+        f"results/figures/{n}.png" for n in ("sift_tradeoff", "glove_tradeoff", "query_difficulty", "cluster_imbalance")}
+    if set(artifact_hashes) != expected_artifacts:
+        raise ValueError("Full artifact audit is incomplete")
+    for relative, expected_hash in artifact_hashes.items():
+        if hashlib.sha256((output / relative).read_bytes()).hexdigest() != expected_hash:
+            raise ValueError(f"Artifact changed after full audit: {relative}")
     manifest = json.loads((ai_log / "transcript_manifest.json").read_text())
     if manifest.get("complete") is not True or not manifest.get("files"):
         raise ValueError("Complete AI conversation exports are required")
@@ -67,11 +98,13 @@ def checked_sources(root, output, ai_log):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--rollnumber", required=True)
+    registration = ROOT / "configs" / "submission.json"
+    registered_roll = json.loads(registration.read_text()).get("rollnumber") if registration.exists() else None
+    parser.add_argument("--rollnumber", default=registered_roll)
     parser.add_argument("--output-dir", type=Path, default=ROOT / "artifacts" / "full")
     parser.add_argument("--ai-log", type=Path, default=ROOT.parent / "ai_log")
     args = parser.parse_args()
-    if not re.fullmatch(r"[A-Za-z0-9_-]+", args.rollnumber):
+    if not args.rollnumber or not re.fullmatch(r"[A-Za-z0-9_-]+", args.rollnumber):
         parser.error("Roll number must contain only letters, digits, underscores or hyphens")
     try:
         paths = checked_sources(ROOT, args.output_dir, args.ai_log)

@@ -34,6 +34,11 @@ def main():
     assert len(list((output / "results" / "figures").glob("*.png"))) == 4
     sha = hashlib.sha256((output / "results" / "results.csv").read_bytes()).hexdigest()
     timestamp = datetime.now(timezone.utc).isoformat()
+    artifacts = {"report.pdf": hashlib.sha256((output / "report.pdf").read_bytes()).hexdigest(),
+                 "results/results.csv": sha}
+    for figure in (output / "results" / "figures").glob("*.png"):
+        artifacts[figure.relative_to(output).as_posix()] = hashlib.sha256(figure.read_bytes()).hexdigest()
+    (ROOT / "docs" / "records" / "full_artifacts.json").write_text(json.dumps(artifacts, indent=2) + "\n")
     record = ROOT / "docs" / "records" / "full_completion.md"
     record.write_text(f"# Full-data measurement audit\n\nCompleted {timestamp}.\n\n"
                       f"- Raw repetition rows: {len(rows)}\n- Results CSV SHA-256: `{sha}`\n"
@@ -45,8 +50,10 @@ def main():
     status = ROOT / "docs" / "status.md"
     status.write_text(status.read_text() + f"\nFull-data run audited successfully at {timestamp}. "
                       "See records/full_completion.md and artifacts/full/report.pdf. "
-                      "Final packaging still needs roll number and complete AI transcript export.\n")
-    subprocess.run(["git", "-C", str(ROOT), "add", "docs/records/full.json", "docs/records/full_completion.md", "docs/status.md"], check=True)
+                      "Final packaging still needs a complete AI transcript export. "
+                      "Registered roll number: 2024115002.\n")
+    subprocess.run(["git", "-C", str(ROOT), "add", "docs/records/full.json", "docs/records/full_completion.md",
+                    "docs/records/full_artifacts.json", "docs/status.md"], check=True)
     subprocess.run(["git", "-C", str(ROOT), "commit", "-m", "Record audited full-data results after registered hypotheses"], check=True)
     plan = ROOT.parent / "Plan.md"
     text = plan.read_text()

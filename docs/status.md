@@ -4,16 +4,21 @@ Implementation has passed quick verification. The workspace `Plan.md` distinguis
 completed tickets from tickets awaiting full-data measurement or user inputs.
 
 - Both hypotheses are registered at commit `8880c9f` before any runs.
-- Suite: 21 tests passed in 6.40 seconds, including an isolated generated-HDF5
+- Suite: 29 tests passed in 4.76 seconds, including an isolated generated-HDF5
   end-to-end run, resume/render checks, cache invalidation and packaging rejection.
+  New checks cover supervisor success/failure, process-lock enforcement, and
+  rejection of unsafe or forbidden archive entries.
 - Tiny end-to-end generated four figures and a five-page report.
 - Quick run: 282.6 seconds before rendering, 315 raw timing rows, four figures
   and a five-page PDF. The final page was visually inspected for layout.
 - Resume: 0.40 seconds before rendering; measured CSV remained byte-identical.
-- Full-data run: started with checkpoints and automatic completion audit.
+- Full-data run: the first process stopped with the interrupted execution session;
+  SIFT exact-reference arrays survived. Resuming under a detached supervisor with
+  a process lock and heartbeat at `.cache/full_job.json`.
   Follow `code/full.log` from the workspace root. The process may run for hours
   or days; no full results are claimed until the completion audit passes.
-- Final packaging: blocked on full measurements, roll number and complete raw
+- Roll number: `2024115002`, registered in `configs/submission.json`.
+- Final packaging: blocked on full measurements and complete raw
   AI conversation exports. No submission archive has been represented as ready.
 
 The local session's visible prompts and responses were exported to
