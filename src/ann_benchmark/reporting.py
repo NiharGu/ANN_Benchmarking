@@ -1,0 +1,170 @@
+"""Five-page PDF assembled from measured records and reviewable prose sources."""
+import json
+from xml.sax.saxutils import escape
+import numpy as np
+from reportlab.lib import colors
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.units import inch
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image, Table, TableStyle, PageBreak
+from .analysis import aggregate
+from .plotting import LABELS
+
+
+def final_point(rows, name, selected):
+    if selected is None:
+        return None
+    points = aggregate([r for r in rows if r["dataset"] == name and r["split"] == "final"
+                        and not r["batch"] and r["key"] == selected["key"]])
+    return points[0] if points else None
+
+
+def report(rows, summary, destination, root):
+    content = json.loads((root / "docs" / "report_content.json").read_text())
+    styles = getSampleStyleSheet()
+    styles["BodyText"].fontSize = 9
+    styles["BodyText"].leading = 12
+    styles["Heading1"].fontSize = 16
+    story = []
+    mode = summary["profile"]["mode"]
+    def para(text, style="BodyText"):
+        story.append(Paragraph(escape(str(text)), styles[style]))
+        story.append(Spacer(1, 5))
+    def heading(text):
+        para(text, "Heading1")
+    def picture(name, height):
+        story.append(Image(str(destination.parent / "results" / "figures" / name), width=7 * inch, height=height * inch))
+    def table(data, widths=None):
+        cells = [[Paragraph(escape(str(cell)), styles["BodyText"]) for cell in row] for row in data]
+        t = Table(cells, colWidths=widths, repeatRows=1, hAlign="LEFT")
+        t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e5e7eb")),
+                              ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                              ("LINEBELOW", (0, 0), (-1, 0), 0.5, colors.grey),
+                              ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
+        story.append(t)
+        story.append(Spacer(1, 8))
+    def page():
+        story.append(PageBreak())
+    heading(f"ANN Benchmarking — {mode.upper()}")
+    if mode != "full":
+        para("QUICK VALIDATION REPORT: subset measurements demonstrate reproduction. These are not the assignment's full-data final results.")
+    env = summary["environment"]
+    para(f"Machine: {env['cpu']}; {env['logical_cpus']} logical CPUs; "
+         f"{env['memory'].splitlines()[0]}. Python {env['python']}. One FAISS/BLAS/OpenMP thread.")
+    para("Versions: " + ", ".join(f"{k} {v}" for k, v in env["versions"].items()))
+    para(f"Seed: {summary['profile']['seed']}. Hypotheses committed at {env['hypothesis_commit'][:12]}; "
+         f"source {env['source_commit'][:12]}; fingerprint {summary['fingerprint'][:16]}.")
+    para(content["method"])
+    para("Tuning uses query positions 0-4999; final reporting uses positions 5000-9999. Quick mode takes the first 100 of each split and the first 100,000 database vectors, recomputing exact references. ANN settings are frozen using tuning recall and QPS before final searches.")
+    data = [["Dataset", "Vectors", "Exact QPS single", "Exact QPS batch", "Stored agreement"]]
+    for name in ("sift", "glove"):
+        exact = [r for r in rows if r["dataset"] == name and r["kind"] == "exact"]
+        single = np.median([r["qps"] for r in exact if not r["batch"]])
+        batch = np.median([r["qps"] for r in exact if r["batch"]])
+        metadata = summary["datasets"][name]
+        agreement = metadata["stored_agreement"]
+        data.append([name.upper(), metadata["metadata"]["indexed"], f"{single:.1f}", f"{batch:.1f}",
+                     "N/A: subset" if agreement is None else f"{agreement:.6f}"])
+    table(data, [65, 65, 100, 100, 150])
+    para(content["timing"])
+    para("Exact search is also checked for tie-aware recall 1.0. Supplied neighbour agreement is checked only when the full original database is indexed; supplied rankings are invalid for subsets.")
+    page()
+    heading("Measured recall / speed trade-offs")
+    picture("sift_tradeoff.png", 2.8)
+    picture("glove_tradeoff.png", 2.8)
+    para("Faint points are evaluated configurations; lines show the nondominated measured final points among the configurations frozen on tuning data. Search speed uses single-query medians only. Dataset-dependent geometry and vector dimension can change traversal and scan efficiency.")
+    winners = []
+    for name in ("sift", "glove"):
+        candidates = [final_point(rows, name, s["targets"]["0.95"])
+                      for s in summary["datasets"][name]["selections"].values()]
+        candidates = [r for r in candidates if r and r["recall"] >= 0.95]
+        if candidates:
+            winner = max(candidates, key=lambda r: r["qps"])
+            winners.append(f"{name.upper()}: {LABELS[winner['kind']]} at {winner['qps']:.1f} QPS")
+        else:
+            winners.append(f"{name.upper()}: no selected setting achieved final recall 0.95")
+    para("Fastest at final recall 0.95 among tuning-selected target settings: " + "; ".join(winners) + ".")
+    page()
+    heading("Target recall, build cost and memory")
+    data = [["Dataset / index", "Target", "Final recall", "QPS", "Status"]]
+    costs = [["Dataset / index", "Build s", "Index MiB", "Bytes / vector"]]
+    for name in ("sift", "glove"):
+        for kind, selection in summary["datasets"][name]["selections"].items():
+            for target in ("0.9", "0.95"):
+                point = final_point(rows, name, selection["targets"][target])
+                data.append([f"{name} / {LABELS[kind]}", target, f"{point['recall']:.4f}" if point else "--",
+                             f"{point['qps']:.1f}" if point else "--",
+                             ("met" if point["recall"] >= float(target) else "unmet on final") if point else "unmet on tuning"])
+            point = final_point(rows, name, selection["targets"]["0.95"])
+            costs.append([f"{name} / {LABELS[kind]}", f"{point['build_s']:.2f}" if point else "--",
+                          f"{point['index_bytes'] / 2**20:.2f}" if point else "--",
+                          f"{point['bytes_per_vector']:.2f}" if point else "--"])
+    table(data, [145, 45, 75, 70, 145])
+    table(costs, [180, 85, 100, 115])
+    para(content["cost"])
+    para("Target rows use the fastest tuning setting reaching the target, then report that same setting's final numbers. Unmet targets are neither interpolated nor retuned. Cost rows describe the selected 0.95 setting; final recall status remains visible above. Exact baseline build and bytes are also recorded in results.csv.")
+    page()
+    heading("Part 3: Query difficulty and deployment choices")
+    picture("query_difficulty.png", 2.5)
+    diff = summary["difficulty"]
+    para(content["difficulty"])
+    para("Final bin counts (hardest to easiest): " + ", ".join(map(str, diff["counts"])) + ".")
+    outcomes = []
+    for kind, values in diff["recalls"].items():
+        valid = [(i, x) for i, x in enumerate(values) if x is not None]
+        relation = "consistent with" if len(valid) >= 2 and valid[0][1] < valid[-1][1] else "does not support"
+        outcomes.append(f"{LABELS[kind]} {relation} the predicted hardest/easiest contrast"
+                        + (" (highest-recall tuning fallback used)" if diff["fallback"][kind] else ""))
+    para("; ".join(outcomes) + ". This directional comparison is descriptive, without a significance claim.")
+    para("Deployment estimates below assume linear exact scan cost and serialized bytes/vector, a 100 ms/query budget and 16 GiB RAM. They are extrapolations, particularly at 10M, and exclude service overhead, peak training RAM and concurrent queries.")
+    for name in ("sift", "glove"):
+        exact = aggregate([r for r in rows if r["dataset"] == name and r["kind"] == "exact" and not r["batch"]])[0]
+        recommendations = []
+        for size in (150000, 10000000):
+            ms = 1000 / exact["qps"] * size / exact["vector_count"]
+            ram = exact["bytes_per_vector"] * size / 2**30
+            if ms <= 100 and ram < 16:
+                choice = "exact is a candidate within these estimates"
+            else:
+                candidates = [final_point(rows, name, s["targets"]["0.95"])
+                              for s in summary["datasets"][name]["selections"].values()]
+                candidates = [r for r in candidates if r and r["recall"] >= 0.95
+                              and r["bytes_per_vector"] * size < 16 * 2**30]
+                if candidates:
+                    chosen = max(candidates, key=lambda r: r["qps"])
+                    choice = (f"trial {LABELS[chosen['kind']]} {chosen['config']}, search effort {chosen['effort']}; "
+                              "retune and measure at this scale before deployment")
+                else:
+                    choice = "no measured ANN setting establishes a recall-0.95 solution; broaden/retune before choosing"
+            recommendations.append(f"{size:,}: exact about {ms:.1f} ms and {ram:.2f} GiB; {choice}")
+        para(name.upper() + " — " + "; ".join(recommendations) + ".")
+    page()
+    heading("Part 4: Controlled cluster imbalance")
+    picture("cluster_imbalance.png", 2.6)
+    para(content["imbalance"])
+    para(f"Database count: {summary['profile']['synthetic_n']:,}; final queries: {summary['profile']['synthetic_queries']}. "
+         "Dominant weights 1, 4, 16, 64 are compared against equal weights for every other cluster.")
+    changes = {}
+    for kind in ("hnsw", "ivf_flat"):
+        points = {ratio: aggregate([r for r in rows if r["dataset"] == f"clusters-{ratio}" and r["kind"] == kind
+                                    and r["split"] == "final"])[0] for ratio in (1, 64)}
+        changes[kind] = points[1]["recall"] - points[64]["recall"]
+        frozen = summary["imbalance"]["1"]["frozen"][kind]
+        para(f"{LABELS[kind]}: frozen search effort {frozen['effort']}; control tuning target "
+             f"{'met' if frozen['target_reached'] else 'unmet, best-recall fallback used'}. "
+             f"Recall change control to ratio 64: {-changes[kind]:+.4f}; "
+             f"QPS ratio: {points[64]['qps'] / points[1]['qps']:.3f}.")
+    para("The recall component " + ("supports" if changes["ivf_flat"] > changes["hnsw"] else "does not support") +
+         " the predicted greater IVF-Flat degradation. The accompanying QPS plot is needed to judge the complete trade-off. "
+         "The proposed mechanism is an interpretation; centroid occupancy and graph trajectories were not directly instrumented. "
+         "Headline averages can hide minority-cluster failures and query-dependent difficulty.")
+    para(content["limitations"])
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    def footer(canvas, doc):
+        canvas.setFont("Helvetica", 8)
+        canvas.drawString(40, 25, f"ANN Assignment 3 | {mode.upper()} | page {doc.page}")
+    SimpleDocTemplate(str(destination), pagesize=(612, 792), leftMargin=40, rightMargin=40,
+                      topMargin=35, bottomMargin=40).build(story, onFirstPage=footer, onLaterPages=footer)
+    from pypdf import PdfReader
+    pages = len(PdfReader(destination).pages)
+    if pages > 5:
+        raise RuntimeError(f"Report is {pages} pages; tighten prose/layout before submission")
