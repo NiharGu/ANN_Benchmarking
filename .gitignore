@@ -8,3 +8,4 @@ artifacts/
 *.hdf5
 *.index
 *.zip
+*.log

@@ -11,7 +11,7 @@ from .experiments import difficulty_bins, generate_clusters, relative_contrast
 from .ground_truth import exact_truth
 from .indexes import Index
 from .metrics import recall_per_query
-from .provenance import environment, fingerprint
+from .provenance import environment, fingerprint, check_memory
 from .results import atomic_json, write_csv
 from .timing import measure_search
 
@@ -79,12 +79,27 @@ class Runner:
 
     def standard(self, name):
         p = self.profile
+        import h5py
+        with h5py.File(self.data_dir / FILES[name], "r") as f:
+            n, d = f["train"].shape
+            check_memory(min(n, p["limit"] or n) * d * 4 * 4 + 256 * 2**20)
         data = load_dataset(self.data_dir / FILES[name], name, p["limit"], p["queries"])
         exact = Index("exact", data.base.shape[1], {}, p["seed"]).build(data.base)
         # Ground truth is cheap relative to a full sweep and never serialized as an index.
         print(f"Exact references: {name}", flush=True)
-        tune_truth = exact_truth(exact, data.base, data.tune)
-        final_truth = exact_truth(exact, data.base, data.final)
+        truth_path = self.cache / f"{name}-truth.npz"
+        from .ground_truth import Truth
+        if truth_path.exists() and not self.force:
+            with np.load(truth_path) as saved:
+                tune_truth = Truth(saved["tune_ids"], saved["tune_ds"])
+                final_truth = Truth(saved["final_ids"], saved["final_ds"])
+        else:
+            tune_truth = exact_truth(exact, data.base, data.tune)
+            final_truth = exact_truth(exact, data.base, data.final)
+            tmp = truth_path.with_suffix(".tmp.npz")
+            np.savez(tmp, tune_ids=tune_truth.ids, tune_ds=tune_truth.distances,
+                     final_ids=final_truth.ids, final_ds=final_truth.distances)
+            tmp.replace(truth_path)
         ds_summary = {"metadata": data.metadata}
         if data.metadata["stored_truth_applicable"]:
             from .ground_truth import Truth
@@ -206,6 +221,7 @@ class Runner:
         self.output.mkdir(parents=True, exist_ok=True)
         write_csv(self.output / "results" / "results.csv", self.rows)
         atomic_json(self.cache / "summary.json", self.summary)
+        atomic_json(self.root / "docs" / "records" / f"{self.profile['mode']}.json", self.summary)
         from .plotting import figures
         from .reporting import report
         figures(self.rows, self.summary, self.output / "results" / "figures")

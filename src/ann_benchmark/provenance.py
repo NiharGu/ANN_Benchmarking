@@ -42,6 +42,18 @@ def fingerprint(root, config, paths, env):
             for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
                 digest.update(chunk)
     for path in sorted((root / "src").rglob("*.py")):
+        if path.name in ("reporting.py", "plotting.py"):
+            continue  # Presentation-only edits do not invalidate measured searches.
         digest.update(path.relative_to(root).as_posix().encode())
         digest.update(path.read_bytes())
     return digest.hexdigest()
+
+
+def check_memory(required_bytes):
+    if Path("/proc/meminfo").exists():
+        values = {line.split(":")[0]: int(line.split()[1]) * 1024
+                  for line in Path("/proc/meminfo").read_text().splitlines()}
+        if values["MemAvailable"] < required_bytes:
+            raise RuntimeError(f"Need roughly {required_bytes / 2**30:.1f} GiB free for this build; "
+                               f"available {values['MemAvailable'] / 2**30:.1f} GiB. "
+                               "Close other applications and resume; completed stages are retained.")
