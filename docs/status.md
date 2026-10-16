@@ -10,7 +10,9 @@ completed tickets from tickets awaiting full-data measurement or user inputs.
 - Quick run: 282.6 seconds before rendering, 315 raw timing rows, four figures
   and a five-page PDF. The final page was visually inspected for layout.
 - Resume: 0.40 seconds before rendering; measured CSV remained byte-identical.
-- Full-data run: ready to start with checkpoints and automatic completion audit.
+- Full-data run: started with checkpoints and automatic completion audit.
+  Follow `code/full.log` from the workspace root. The process may run for hours
+  or days; no full results are claimed until the completion audit passes.
 - Final packaging: blocked on full measurements, roll number and complete raw
   AI conversation exports. No submission archive has been represented as ready.
 
