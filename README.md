@@ -46,6 +46,7 @@ GloVe database and query vectors are normalized; zero norms are rejected.
 ```bash
 bash run_all.sh --quick             # 100K subset; intended <15 min on this laptop
 bash run_all.sh                     # Full datasets; may take several days
+bash run_verified_full.sh > full.log 2>&1  # Full run plus audit/summary commit
 bash run_all.sh --quick --force     # Recompute every stage, ignoring caches
 bash run_all.sh --data-dir /path/to/data
 bash run_all.sh --quick --render-only  # Figures/PDF only, from existing records
@@ -72,6 +73,12 @@ The memory preflight refuses large builds if available RAM is insufficient;
 close other applications and repeat the command. Indexes are released between
 conditions. Cached indexes are not required: selected final configurations are
 rebuilt with the same seed. Changes to inputs or compute code create a new cache.
+
+`run_verified_full.sh` runs the default full profile, audits output cardinalities,
+stored-neighbour agreement and report structure, then commits measured summaries
+after the hypothesis registration. It updates completed full-data tickets in
+`../Plan.md`. Follow progress with `tail -f full.log`; rerun the wrapper after an
+interruption to resume. Keep compute source unchanged during a measurement run.
 
 ## Measurement protocol
 

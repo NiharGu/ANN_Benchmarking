@@ -1,12 +1,19 @@
 # Verification and delivery status
 
-Implementation is under verification. The workspace `Plan.md` distinguishes
+Implementation has passed quick verification. The workspace `Plan.md` distinguishes
 completed tickets from tickets awaiting full-data measurement or user inputs.
 
 - Both hypotheses are registered at commit `8880c9f` before any runs.
-- Initial suite: 16 tests passed; tiny end-to-end generated four figures and a
-  five-page report.
-- Timed quick run: in progress.
-- Full-data run: pending quick validation.
+- Suite: 21 tests passed in 6.40 seconds, including an isolated generated-HDF5
+  end-to-end run, resume/render checks, cache invalidation and packaging rejection.
+- Tiny end-to-end generated four figures and a five-page report.
+- Quick run: 282.6 seconds before rendering, 315 raw timing rows, four figures
+  and a five-page PDF. The final page was visually inspected for layout.
+- Resume: 0.40 seconds before rendering; measured CSV remained byte-identical.
+- Full-data run: ready to start with checkpoints and automatic completion audit.
 - Final packaging: blocked on full measurements, roll number and complete raw
   AI conversation exports. No submission archive has been represented as ready.
+
+The local session's visible prompts and responses were exported to
+`../ai_log/conversation.json`. Refresh after the final reply; the manifest is
+explicitly incomplete while this implementation session remains active.
