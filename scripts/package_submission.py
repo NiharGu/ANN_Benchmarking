@@ -27,6 +27,12 @@ def checked_sources(root, output, ai_log):
             raise ValueError("Only full-mode results can be submitted")
         for k in ("recall", "qps", "elapsed_s", "build_s", "index_bytes", "bytes_per_vector", "query_count"):
             row[k] = float(row[k])
+        for commit in (row["hypothesis_commit"], row["source_commit"]):
+            if not re.fullmatch(r"[0-9a-f]{40}", commit):
+                raise ValueError("Invalid Git provenance in results")
+        if subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor",
+                           row["hypothesis_commit"], row["source_commit"]], capture_output=True).returncode:
+            raise ValueError("Hypothesis commit must precede measured source revision")
     validate(rows)
     expected = {"sift": 1000000, "glove": 1183514}
     for name, n in expected.items():

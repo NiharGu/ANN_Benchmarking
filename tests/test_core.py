@@ -76,6 +76,10 @@ def test_contrast_bins_and_degenerate_distance():
     q = np.asarray([[0.0]], dtype="float32")
     truth = Truth(np.asarray([[0]]), np.asarray([[1.0]]))
     assert relative_contrast(base, q, truth)[0] == pytest.approx(2)
+    two_queries = np.asarray([[0.0], [10.0]], dtype="float32")
+    two_truth = Truth(np.asarray([[0], [2]]), np.asarray([[1.0], [25.0]]))
+    contrast = relative_contrast(base, two_queries, two_truth)
+    assert contrast[0] > contrast[1]
     np.testing.assert_array_equal(relative_contrast(base, q, truth, sample_size=2),
                                   relative_contrast(base, q, truth, sample_size=2))
     edges, bins = difficulty_bins(np.arange(8), np.asarray([-1, 2, 4, 7]))

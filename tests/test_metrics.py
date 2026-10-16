@@ -33,3 +33,10 @@ def test_near_boundary_is_not_a_tie():
 
 def test_numerical_boundary_tolerance():
     assert score([1, 2, 2.0000002], [0, 2], [0, 1]) == 1
+
+
+def test_recall_at_ten_with_boundary_slots():
+    # Eight strict neighbours and two available tie slots.
+    base = list(range(1, 9)) + [9, 9, 9, 9, 20]
+    assert score(base, list(range(8)) + [10, 11], list(range(10))) == 1
+    assert score(base, list(range(7)) + [9, 10, 11], list(range(10))) == 0.9
