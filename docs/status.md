@@ -13,11 +13,15 @@ completed tickets from tickets awaiting full-data measurement or user inputs.
   and a five-page PDF. The final page was visually inspected for layout.
 - Resume: 0.40 seconds before rendering; measured CSV remained byte-identical.
 - Full-data run: the first process stopped with the interrupted execution session;
-  SIFT exact-reference arrays survived. Resuming under a detached supervisor with
-  a process lock and heartbeat at `.cache/full_job.json`.
+  SIFT exact-reference arrays survived. Resumed in its own host process session
+  under supervisor PID 120588, independently confirmed alive after launcher exit.
+  A process lock and heartbeat at `.cache/full_job.json` track actual progress.
   Follow `code/full.log` from the workspace root. The process may run for hours
   or days; no full results are claimed until the completion audit passes.
 - Roll number: `2024115002`, registered in `configs/submission.json`.
+- Additional validation: both complete database arrays loaded successfully;
+  64 queries per full database agreed with stored neighbours at recall 1.0.
+  This is a correctness smoke check, not a replacement for final 5,000-query runs.
 - Final packaging: blocked on full measurements and complete raw
   AI conversation exports. No submission archive has been represented as ready.
 

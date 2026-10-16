@@ -83,7 +83,7 @@ interruption to resume. Keep compute source unchanged during a measurement run.
 For a run that survives closing a terminal, launch the supervisor on the host:
 
 ```bash
-nohup .venv/bin/python scripts/background_run.py > job.log 2>&1 < /dev/null &
+setsid nohup .venv/bin/python scripts/background_run.py > job.log 2>&1 < /dev/null &
 .venv/bin/python scripts/background_run.py --status
 ```
 
