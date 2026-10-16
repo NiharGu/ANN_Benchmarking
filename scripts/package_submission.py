@@ -2,6 +2,7 @@
 import argparse
 import csv
 import hashlib
+from collections import defaultdict
 import json
 from pathlib import Path
 import re
@@ -35,6 +36,12 @@ def checked_sources(root, output, ai_log):
                            row["hypothesis_commit"], row["source_commit"]], capture_output=True).returncode:
             raise ValueError("Hypothesis commit must precede measured source revision")
     validate(rows)
+    repetitions = defaultdict(set)
+    for row in rows:
+        condition = (row["experiment"], row["dataset"], row["split"], row["key"], row["batch"])
+        repetitions[condition].add(int(row["repetition"]))
+    if any(observed != set(range(5)) for observed in repetitions.values()):
+        raise ValueError("Every full benchmark condition must have five timing repetitions")
     summary = json.loads((root / "docs" / "records" / "full.json").read_text())
     if {r["fingerprint"] for r in rows} != {summary["fingerprint"]} or summary["profile"]["mode"] != "full":
         raise ValueError("Results and full measurement summary have different provenance")

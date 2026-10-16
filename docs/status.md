@@ -28,3 +28,16 @@ completed tickets from tickets awaiting full-data measurement or user inputs.
 The local session's visible prompts and responses were exported to
 `../ai_log/conversation.json`. Refresh after the final reply; the manifest is
 explicitly incomplete while this implementation session remains active.
+
+Independent work completed while full timings run:
+
+- Full-size Part 4 generator controls validated for all four registered ratios;
+  the completion audit will compare measured occupancies to this preflight.
+- Quick report updated with quantitative PQ savings, explicit cross-dataset
+  winner comparison, and the assignment's 16 GB decimal memory budget.
+- Quick raw recalls and difficulty-bin aggregates independently recomputed.
+- Seven focused preflight/packaging tests passed, including positive audited
+  fixtures and rejection of missing repetitions, artifact changes and incomplete
+  AI transcripts. The artificial fixtures are confined to temporary test paths.
+- Plan.md now separates completed implementation/preparation from dependent
+  full-measurement and final-archive subtasks.

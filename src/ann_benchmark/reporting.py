@@ -73,16 +73,21 @@ def report(rows, summary, destination, root):
     picture("glove_tradeoff.png", 2.8)
     para("Faint points are evaluated configurations; lines show the nondominated measured final points among the configurations frozen on tuning data. Search speed uses single-query medians only. Dataset-dependent geometry and vector dimension can change traversal and scan efficiency.")
     winners = []
+    winner_kinds = []
     for name in ("sift", "glove"):
         candidates = [final_point(rows, name, s["targets"]["0.95"])
                       for s in summary["datasets"][name]["selections"].values()]
         candidates = [r for r in candidates if r and r["recall"] >= 0.95]
         if candidates:
             winner = max(candidates, key=lambda r: r["qps"])
+            winner_kinds.append(winner["kind"])
             winners.append(f"{name.upper()}: {LABELS[winner['kind']]} at {winner['qps']:.1f} QPS")
         else:
             winners.append(f"{name.upper()}: no selected setting achieved final recall 0.95")
     para("Fastest at final recall 0.95 among tuning-selected target settings: " + "; ".join(winners) + ".")
+    if len(winner_kinds) == 2:
+        para("The fastest index " + ("is the same on both datasets." if winner_kinds[0] == winner_kinds[1]
+                                     else "changes between datasets."))
     page()
     heading("Target recall, build cost and memory")
     data = [["Dataset / index", "Target", "Final recall", "QPS", "Status"]]
@@ -101,6 +106,16 @@ def report(rows, summary, destination, root):
     table(data, [145, 45, 75, 70, 145])
     table(costs, [180, 85, 100, 115])
     para(content["cost"])
+    for name in ("sift", "glove"):
+        selections = summary["datasets"][name]["selections"]
+        pq = final_point(rows, name, selections["ivf_pq"]["fallback"])
+        flat = final_point(rows, name, selections["ivf_flat"]["targets"]["0.95"] or selections["ivf_flat"]["fallback"])
+        if pq and flat:
+            para(f"{name.upper()}: at its highest tuning-recall setting, PQ stores {pq['bytes_per_vector']:.1f} bytes/vector "
+                 f"and achieves final recall {pq['recall']:.4f}; the selected IVF-Flat comparison stores "
+                 f"{flat['bytes_per_vector']:.1f} bytes/vector at recall {flat['recall']:.4f}. "
+                 f"Storage reduction is {100 * (1 - pq['index_bytes'] / flat['index_bytes']):.1f}%; "
+                 "the achieved recalls are shown to qualify this comparison.")
     para("Target rows use the fastest tuning setting reaching the target, then report that same setting's final numbers. Unmet targets are neither interpolated nor retuned. Cost rows describe the selected 0.95 setting; final recall status remains visible above. Exact baseline build and bytes are also recorded in results.csv.")
     page()
     heading("Part 3: Query difficulty and deployment choices")
@@ -115,27 +130,27 @@ def report(rows, summary, destination, root):
         outcomes.append(f"{LABELS[kind]} {relation} the predicted hardest/easiest contrast"
                         + (" (highest-recall tuning fallback used)" if diff["fallback"][kind] else ""))
     para("; ".join(outcomes) + ". This directional comparison is descriptive, without a significance claim.")
-    para("Deployment estimates below assume linear exact scan cost and serialized bytes/vector, a 100 ms/query budget and 16 GiB RAM. They are extrapolations, particularly at 10M, and exclude service overhead, peak training RAM and concurrent queries.")
+    para("Deployment estimates below assume linear exact scan cost and serialized bytes/vector, a 100 ms/query budget and 16 GB RAM (16 billion bytes). They are extrapolations, particularly at 10M, and exclude service overhead, peak training RAM and concurrent queries.")
     for name in ("sift", "glove"):
         exact = aggregate([r for r in rows if r["dataset"] == name and r["kind"] == "exact" and not r["batch"]])[0]
         recommendations = []
         for size in (150000, 10000000):
             ms = 1000 / exact["qps"] * size / exact["vector_count"]
-            ram = exact["bytes_per_vector"] * size / 2**30
+            ram = exact["bytes_per_vector"] * size / 1e9
             if ms <= 100 and ram < 16:
                 choice = "exact is a candidate within these estimates"
             else:
                 candidates = [final_point(rows, name, s["targets"]["0.95"])
                               for s in summary["datasets"][name]["selections"].values()]
                 candidates = [r for r in candidates if r and r["recall"] >= 0.95
-                              and r["bytes_per_vector"] * size < 16 * 2**30]
+                              and r["bytes_per_vector"] * size < 16e9]
                 if candidates:
                     chosen = max(candidates, key=lambda r: r["qps"])
                     choice = (f"trial {LABELS[chosen['kind']]} {chosen['config']}, search effort {chosen['effort']}; "
                               "retune and measure at this scale before deployment")
                 else:
                     choice = "no measured ANN setting establishes a recall-0.95 solution; broaden/retune before choosing"
-            recommendations.append(f"{size:,}: exact about {ms:.1f} ms and {ram:.2f} GiB; {choice}")
+            recommendations.append(f"{size:,}: exact about {ms:.1f} ms and {ram:.2f} GB; {choice}")
         para(name.upper() + " — " + "; ".join(recommendations) + ".")
     page()
     heading("Part 4: Controlled cluster imbalance")

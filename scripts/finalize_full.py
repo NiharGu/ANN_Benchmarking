@@ -30,6 +30,13 @@ def main():
         assert {int(r["vector_count"]) for r in standard} == {n}
         assert {int(r["query_count"]) for r in standard} == {5000}
         assert summary["datasets"][name]["stored_agreement"] == 1
+    preflight_path = ROOT / "docs" / "records" / "synthetic_preflight.json"
+    if preflight_path.exists():
+        prepared = json.loads(preflight_path.read_text())
+        assert prepared["seed"] == summary["profile"]["seed"]
+        assert prepared["vector_count"] == summary["profile"]["synthetic_n"]
+        for ratio in ("1", "4", "16", "64"):
+            assert prepared["conditions"][ratio]["counts"] == summary["imbalance"][ratio]["counts"]
     assert len(PdfReader(output / "report.pdf").pages) == 5
     assert len(list((output / "results" / "figures").glob("*.png"))) == 4
     sha = hashlib.sha256((output / "results" / "results.csv").read_bytes()).hexdigest()
