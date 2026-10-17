@@ -21,3 +21,5 @@ comparison with the original assignment PDF.
 
 The remaining changes in this re-audit affect presentation, auditing and packaging;
 no benchmark values were altered or replaced by invented measurements.
+
+Full-data run audited successfully at 2026-10-17T13:39:32.888354+00:00. See records/full_completion.md and artifacts/full/report.pdf. Packaging and extracted reproduction are recorded separately in ../submission_verification.json; match its archive_sha256 to the current ZIP. Registered roll number: 2024115002.
