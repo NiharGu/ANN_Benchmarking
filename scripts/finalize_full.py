@@ -57,7 +57,8 @@ def main():
     status = ROOT / "docs" / "status.md"
     status.write_text(status.read_text() + f"\nFull-data run audited successfully at {timestamp}. "
                       "See records/full_completion.md and artifacts/full/report.pdf. "
-                      "Final packaging still needs a complete AI transcript export. "
+                      "Packaging and extracted reproduction are recorded separately in ../submission_verification.json; "
+                      "match its archive_sha256 to the current ZIP. "
                       "Registered roll number: 2024115002.\n")
     subprocess.run(["git", "-C", str(ROOT), "add", "docs/records/full.json", "docs/records/full_completion.md",
                     "docs/records/full_artifacts.json", "docs/status.md"], check=True)
@@ -70,7 +71,7 @@ def main():
     shutil.copy2(output / "report.pdf", ROOT.parent / "report.pdf")
     shutil.copytree(output / "results", ROOT.parent / "results", dirs_exist_ok=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "provenance.py")], check=True)
-    print("Full-data audit passed; measured summaries committed. Submission prerequisites remain.")
+    print("Full-data audit passed; measured summaries committed. Packaging is a separate verified step.")
 
 
 if __name__ == "__main__":

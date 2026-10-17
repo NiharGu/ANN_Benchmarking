@@ -1,0 +1,364 @@
+{
+  "audited_at": "2026-10-17T13:35:23.068635+00:00",
+  "assignment": "Assignment 3: Benchmarking Approximate Nearest Neighbour Search",
+  "status": "pass",
+  "raw_rows": 1435,
+  "measurement_fingerprint": "a25a0c8bf800c2b32498f0ebd149187510ccd7ddc3339fb65c7b0325f530b7be",
+  "checks": [
+    {
+      "requirement": "Full-data mode and held-out query counts",
+      "status": "pass",
+      "evidence": "No quick rows mixed into full results"
+    },
+    {
+      "requirement": "Measurement provenance",
+      "status": "pass",
+      "evidence": "All raw repetitions share the recorded full-run fingerprint"
+    },
+    {
+      "requirement": "Original data and computation sources",
+      "status": "pass",
+      "evidence": "Full SHA-256 fingerprints match the data and compute modules currently present"
+    },
+    {
+      "requirement": "Single-thread measurements",
+      "status": "pass",
+      "evidence": "FAISS row metadata and BLAS/OpenMP environment all specify one thread"
+    },
+    {
+      "requirement": "sift: database and query splits",
+      "status": "pass",
+      "evidence": "1000000 vectors, 128 dimensions, ordered 5,000/5,000 query split"
+    },
+    {
+      "requirement": "sift: metric and stored ground truth",
+      "status": "pass",
+      "evidence": "GloVe normalization flag and tie-aware stored-neighbour agreement verified"
+    },
+    {
+      "requirement": "sift: exact baseline",
+      "status": "pass",
+      "evidence": "Both single-query and whole-split batch timings; recall is 1.0"
+    },
+    {
+      "requirement": "sift: hnsw build {\"M\": 8, \"efConstruction\": 200}",
+      "status": "pass",
+      "evidence": "All 7 search settings have five measurements"
+    },
+    {
+      "requirement": "sift: hnsw build {\"M\": 16, \"efConstruction\": 200}",
+      "status": "pass",
+      "evidence": "All 7 search settings have five measurements"
+    },
+    {
+      "requirement": "sift: hnsw build {\"M\": 32, \"efConstruction\": 200}",
+      "status": "pass",
+      "evidence": "All 7 search settings have five measurements"
+    },
+    {
+      "requirement": "sift: ivf_flat build {\"nlist\": 256}",
+      "status": "pass",
+      "evidence": "All 9 search settings have five measurements"
+    },
+    {
+      "requirement": "sift: ivf_flat build {\"nlist\": 1024}",
+      "status": "pass",
+      "evidence": "All 11 search settings have five measurements"
+    },
+    {
+      "requirement": "sift: ivf_flat build {\"nlist\": 4096}",
+      "status": "pass",
+      "evidence": "All 12 search settings have five measurements"
+    },
+    {
+      "requirement": "sift: ivf_pq build {\"m\": 16, \"nlist\": 256}",
+      "status": "pass",
+      "evidence": "All 9 search settings have five measurements"
+    },
+    {
+      "requirement": "sift: ivf_pq build {\"m\": 16, \"nlist\": 1024}",
+      "status": "pass",
+      "evidence": "All 11 search settings have five measurements"
+    },
+    {
+      "requirement": "sift: ivf_pq build {\"m\": 16, \"nlist\": 4096}",
+      "status": "pass",
+      "evidence": "All 12 search settings have five measurements"
+    },
+    {
+      "requirement": "sift: hnsw final configuration freeze",
+      "status": "pass",
+      "evidence": "Final settings reconstructed solely from tuning rows"
+    },
+    {
+      "requirement": "sift: hnsw target 0.9",
+      "status": "pass",
+      "evidence": "Fastest tuning setting or an explicit unmet target, without interpolation"
+    },
+    {
+      "requirement": "sift: hnsw target 0.95",
+      "status": "pass",
+      "evidence": "Fastest tuning setting or an explicit unmet target, without interpolation"
+    },
+    {
+      "requirement": "sift: ivf_flat final configuration freeze",
+      "status": "pass",
+      "evidence": "Final settings reconstructed solely from tuning rows"
+    },
+    {
+      "requirement": "sift: ivf_flat target 0.9",
+      "status": "pass",
+      "evidence": "Fastest tuning setting or an explicit unmet target, without interpolation"
+    },
+    {
+      "requirement": "sift: ivf_flat target 0.95",
+      "status": "pass",
+      "evidence": "Fastest tuning setting or an explicit unmet target, without interpolation"
+    },
+    {
+      "requirement": "sift: ivf_pq final configuration freeze",
+      "status": "pass",
+      "evidence": "Final settings reconstructed solely from tuning rows"
+    },
+    {
+      "requirement": "sift: ivf_pq target 0.9",
+      "status": "pass",
+      "evidence": "Fastest tuning setting or an explicit unmet target, without interpolation"
+    },
+    {
+      "requirement": "sift: ivf_pq target 0.95",
+      "status": "pass",
+      "evidence": "Fastest tuning setting or an explicit unmet target, without interpolation"
+    },
+    {
+      "requirement": "glove: database and query splits",
+      "status": "pass",
+      "evidence": "1183514 vectors, 100 dimensions, ordered 5,000/5,000 query split"
+    },
+    {
+      "requirement": "glove: metric and stored ground truth",
+      "status": "pass",
+      "evidence": "GloVe normalization flag and tie-aware stored-neighbour agreement verified"
+    },
+    {
+      "requirement": "glove: exact baseline",
+      "status": "pass",
+      "evidence": "Both single-query and whole-split batch timings; recall is 1.0"
+    },
+    {
+      "requirement": "glove: hnsw build {\"M\": 8, \"efConstruction\": 200}",
+      "status": "pass",
+      "evidence": "All 7 search settings have five measurements"
+    },
+    {
+      "requirement": "glove: hnsw build {\"M\": 16, \"efConstruction\": 200}",
+      "status": "pass",
+      "evidence": "All 7 search settings have five measurements"
+    },
+    {
+      "requirement": "glove: hnsw build {\"M\": 32, \"efConstruction\": 200}",
+      "status": "pass",
+      "evidence": "All 7 search settings have five measurements"
+    },
+    {
+      "requirement": "glove: ivf_flat build {\"nlist\": 256}",
+      "status": "pass",
+      "evidence": "All 9 search settings have five measurements"
+    },
+    {
+      "requirement": "glove: ivf_flat build {\"nlist\": 1024}",
+      "status": "pass",
+      "evidence": "All 11 search settings have five measurements"
+    },
+    {
+      "requirement": "glove: ivf_flat build {\"nlist\": 4096}",
+      "status": "pass",
+      "evidence": "All 12 search settings have five measurements"
+    },
+    {
+      "requirement": "glove: ivf_pq build {\"m\": 20, \"nlist\": 256}",
+      "status": "pass",
+      "evidence": "All 9 search settings have five measurements"
+    },
+    {
+      "requirement": "glove: ivf_pq build {\"m\": 20, \"nlist\": 1024}",
+      "status": "pass",
+      "evidence": "All 11 search settings have five measurements"
+    },
+    {
+      "requirement": "glove: ivf_pq build {\"m\": 20, \"nlist\": 4096}",
+      "status": "pass",
+      "evidence": "All 12 search settings have five measurements"
+    },
+    {
+      "requirement": "glove: hnsw final configuration freeze",
+      "status": "pass",
+      "evidence": "Final settings reconstructed solely from tuning rows"
+    },
+    {
+      "requirement": "glove: hnsw target 0.9",
+      "status": "pass",
+      "evidence": "Fastest tuning setting or an explicit unmet target, without interpolation"
+    },
+    {
+      "requirement": "glove: hnsw target 0.95",
+      "status": "pass",
+      "evidence": "Fastest tuning setting or an explicit unmet target, without interpolation"
+    },
+    {
+      "requirement": "glove: ivf_flat final configuration freeze",
+      "status": "pass",
+      "evidence": "Final settings reconstructed solely from tuning rows"
+    },
+    {
+      "requirement": "glove: ivf_flat target 0.9",
+      "status": "pass",
+      "evidence": "Fastest tuning setting or an explicit unmet target, without interpolation"
+    },
+    {
+      "requirement": "glove: ivf_flat target 0.95",
+      "status": "pass",
+      "evidence": "Fastest tuning setting or an explicit unmet target, without interpolation"
+    },
+    {
+      "requirement": "glove: ivf_pq final configuration freeze",
+      "status": "pass",
+      "evidence": "Final settings reconstructed solely from tuning rows"
+    },
+    {
+      "requirement": "glove: ivf_pq target 0.9",
+      "status": "pass",
+      "evidence": "Fastest tuning setting or an explicit unmet target, without interpolation"
+    },
+    {
+      "requirement": "glove: ivf_pq target 0.95",
+      "status": "pass",
+      "evidence": "Fastest tuning setting or an explicit unmet target, without interpolation"
+    },
+    {
+      "requirement": "Timing repetitions and recorded recall",
+      "status": "pass",
+      "evidence": "1435 raw rows; every condition has five repetitions and consistent scores"
+    },
+    {
+      "requirement": "Part 3: hnsw difficulty bin 1",
+      "status": "pass",
+      "evidence": "Bin count and recall independently reconstructed from per-query CSV records"
+    },
+    {
+      "requirement": "Part 3: hnsw difficulty bin 2",
+      "status": "pass",
+      "evidence": "Bin count and recall independently reconstructed from per-query CSV records"
+    },
+    {
+      "requirement": "Part 3: hnsw difficulty bin 3",
+      "status": "pass",
+      "evidence": "Bin count and recall independently reconstructed from per-query CSV records"
+    },
+    {
+      "requirement": "Part 3: hnsw difficulty bin 4",
+      "status": "pass",
+      "evidence": "Bin count and recall independently reconstructed from per-query CSV records"
+    },
+    {
+      "requirement": "Part 3: ivf_flat difficulty bin 1",
+      "status": "pass",
+      "evidence": "Bin count and recall independently reconstructed from per-query CSV records"
+    },
+    {
+      "requirement": "Part 3: ivf_flat difficulty bin 2",
+      "status": "pass",
+      "evidence": "Bin count and recall independently reconstructed from per-query CSV records"
+    },
+    {
+      "requirement": "Part 3: ivf_flat difficulty bin 3",
+      "status": "pass",
+      "evidence": "Bin count and recall independently reconstructed from per-query CSV records"
+    },
+    {
+      "requirement": "Part 3: ivf_flat difficulty bin 4",
+      "status": "pass",
+      "evidence": "Bin count and recall independently reconstructed from per-query CSV records"
+    },
+    {
+      "requirement": "Part 3: ivf_pq difficulty bin 1",
+      "status": "pass",
+      "evidence": "Bin count and recall independently reconstructed from per-query CSV records"
+    },
+    {
+      "requirement": "Part 3: ivf_pq difficulty bin 2",
+      "status": "pass",
+      "evidence": "Bin count and recall independently reconstructed from per-query CSV records"
+    },
+    {
+      "requirement": "Part 3: ivf_pq difficulty bin 3",
+      "status": "pass",
+      "evidence": "Bin count and recall independently reconstructed from per-query CSV records"
+    },
+    {
+      "requirement": "Part 3: ivf_pq difficulty bin 4",
+      "status": "pass",
+      "evidence": "Bin count and recall independently reconstructed from per-query CSV records"
+    },
+    {
+      "requirement": "Part 4: ratio 1, hnsw",
+      "status": "pass",
+      "evidence": "Control-selected effort fixed; 100K vectors, 32 dimensions and five final repetitions"
+    },
+    {
+      "requirement": "Part 4: ratio 1, ivf_flat",
+      "status": "pass",
+      "evidence": "Control-selected effort fixed; 100K vectors, 32 dimensions and five final repetitions"
+    },
+    {
+      "requirement": "Part 4: ratio 4, hnsw",
+      "status": "pass",
+      "evidence": "Control-selected effort fixed; 100K vectors, 32 dimensions and five final repetitions"
+    },
+    {
+      "requirement": "Part 4: ratio 4, ivf_flat",
+      "status": "pass",
+      "evidence": "Control-selected effort fixed; 100K vectors, 32 dimensions and five final repetitions"
+    },
+    {
+      "requirement": "Part 4: ratio 16, hnsw",
+      "status": "pass",
+      "evidence": "Control-selected effort fixed; 100K vectors, 32 dimensions and five final repetitions"
+    },
+    {
+      "requirement": "Part 4: ratio 16, ivf_flat",
+      "status": "pass",
+      "evidence": "Control-selected effort fixed; 100K vectors, 32 dimensions and five final repetitions"
+    },
+    {
+      "requirement": "Part 4: ratio 64, hnsw",
+      "status": "pass",
+      "evidence": "Control-selected effort fixed; 100K vectors, 32 dimensions and five final repetitions"
+    },
+    {
+      "requirement": "Part 4: ratio 64, ivf_flat",
+      "status": "pass",
+      "evidence": "Control-selected effort fixed; 100K vectors, 32 dimensions and five final repetitions"
+    },
+    {
+      "requirement": "Report length and figures",
+      "status": "pass",
+      "evidence": "Five pages; two main curves, one difficulty figure, one synthetic figure; Part 4 on one page"
+    },
+    {
+      "requirement": "Hypotheses registered before measured source revision",
+      "status": "pass",
+      "evidence": "Hypothesis 8880c9feb9d9 is an ancestor of c64d2b55f323"
+    },
+    {
+      "requirement": "Git integrity",
+      "status": "pass",
+      "evidence": "git fsck --strict passes"
+    }
+  ],
+  "interpretation_limits": [
+    "IVF-PQ did not reach recall 0.90/0.95; targets are correctly marked unmet.",
+    "The chosen imbalance range did not cause substantial degradation; the Part 4 hypothesis is unsupported.",
+    "Deployment estimates at 150K/10M are extrapolations, not measurements at those scales."
+  ]
+}

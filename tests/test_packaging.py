@@ -6,6 +6,7 @@ import pytest
 import csv
 import hashlib
 import json
+import zipfile
 
 
 def test_packager_rejects_quick_results(tmp_path):
@@ -130,3 +131,29 @@ def test_reject_missing_timing_repetition(audited_fixture):
         writer.writerows(rows[1:])
     with pytest.raises(ValueError, match="five timing repetitions"):
         module.checked_sources(project, output, ai)
+
+
+def test_failed_archive_refresh_preserves_previous_submission(audited_fixture, tmp_path):
+    module, _, _, _ = audited_fixture
+    destination = tmp_path / "submission.zip"
+    with zipfile.ZipFile(destination, "w") as archive:
+        archive.writestr("original.txt", "previous submission")
+    original = destination.read_bytes()
+    with pytest.raises(FileNotFoundError):
+        module.write_archive([(tmp_path / "missing.txt", "code/missing.txt")], destination, replace=True)
+    assert destination.read_bytes() == original
+    assert not list(tmp_path.glob(".submission-*.tmp"))
+
+
+def test_archive_refresh_requires_explicit_replace(audited_fixture, tmp_path):
+    module, _, _, _ = audited_fixture
+    destination = tmp_path / "submission.zip"
+    destination.write_bytes(b"old")
+    source = tmp_path / "source.txt"
+    source.write_text("new")
+    with pytest.raises(FileExistsError):
+        module.write_archive([(source, "code/source.txt")], destination)
+    assert destination.read_bytes() == b"old"
+    module.write_archive([(source, "code/source.txt")], destination, replace=True)
+    with zipfile.ZipFile(destination) as archive:
+        assert archive.read("code/source.txt") == b"new"

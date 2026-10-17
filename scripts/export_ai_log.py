@@ -4,6 +4,7 @@ Exclude reasoning, developer/system messages, approval-review sessions and
 unrelated projects. Run again after the final assistant reply before packaging.
 """
 import argparse
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 
@@ -47,6 +48,7 @@ def main():
     (directory / "conversation.json").write_text(json.dumps(messages, indent=2, ensure_ascii=False) + "\n")
     (directory / "tool_calls.json").write_text(json.dumps(tool_calls, indent=2, ensure_ascii=False) + "\n")
     (directory / "transcript_manifest.json").write_text(json.dumps({"complete": args.complete,
+        "exported_at": datetime.now(timezone.utc).isoformat(),
         "files": ["conversation.json", "tool_calls.json"],
         "note": "Visible user prompts, assistant responses, generated tool inputs/code and question replies; internal reasoning and system instructions excluded."}, indent=2) + "\n")
     print(f"Exported {len(messages)} messages; complete={args.complete}")

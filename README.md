@@ -207,7 +207,8 @@ The packager rejects quick results, incomplete full-data cardinalities, dirty
 Git state, missing figures/transcripts and reports exceeding five pages. It
 includes only tracked project files, actual `.git`, the report, results CSV,
 four figures and AI logs. It excludes environments, datasets, indexes and caches.
-It refuses to overwrite an existing archive. Extract the archive to a temporary
+It refuses to overwrite an existing archive unless `--replace` is supplied.
+Replacement is atomic: a failed build preserves the previous archive. Extract the archive to a temporary
 directory, install requirements, and run its quick command with `--data-dir`
 pointing to the external originals. Submit `<rollnumber>_A3.zip` on Moodle by
 25 October 2026, 23:59 IST.
@@ -220,3 +221,22 @@ To perform that extraction/reproduction check automatically:
 
 The registered default roll number is `2024115002`; omitting `--rollnumber` uses
 `configs/submission.json`. An explicit argument overrides that default.
+
+## Assignment re-audit
+
+`docs/assignment_checklist.md` maps the original PDF's requirements to evidence.
+Run the independent raw-result audit after a full run, with datasets available:
+
+```bash
+.venv/bin/python scripts/audit_assignment.py --data-dir ..
+```
+
+It verifies full data/source hashes, database and query sizes, every tuning grid,
+five repetitions per condition, tuning-only frozen selections, target settings,
+per-query recall aggregates, difficulty bins, synthetic controls, report layout
+and Git integrity. Its machine-readable record is in
+`docs/records/assignment_audit.json`. No performance timings are rerun.
+
+The report explicitly marks unreachable IVF-PQ targets and the unsupported
+cluster-imbalance hypothesis. An unsupported hypothesis is permitted by the
+assignment; no stronger failure is claimed than the observations show.

@@ -1,6 +1,7 @@
 """Extract a submission safely and reproduce its quick report within 15 minutes."""
 import argparse
 import csv
+import hashlib
 from datetime import datetime, timezone
 import json
 import os
@@ -59,7 +60,9 @@ def verify(archive_path, data_dir, python=sys.executable, timeout=900):
             raise ValueError("Extracted reproduction did not produce all figures")
         if not 1 <= len(PdfReader(output / "report.pdf").pages) <= 5:
             raise ValueError("Extracted quick report exceeds the page limit")
-        return {"archive": Path(archive_path).name, "verified_at": datetime.now(timezone.utc).isoformat(),
+        return {"archive": Path(archive_path).name,
+                "archive_sha256": hashlib.sha256(Path(archive_path).read_bytes()).hexdigest(),
+                "verified_at": datetime.now(timezone.utc).isoformat(),
                 "quick_seconds": elapsed, "rows": len(rows), "figures": 4, "git_fsck": "passed"}
 
 

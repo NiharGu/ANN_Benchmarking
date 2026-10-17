@@ -4,10 +4,12 @@ import csv
 import hashlib
 from collections import defaultdict
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,6 +105,27 @@ def checked_sources(root, output, ai_log):
     return paths
 
 
+def write_archive(paths, destination, replace=False):
+    """Keep a previous submission intact unless a complete new ZIP is ready."""
+    if destination.exists() and not replace:
+        raise FileExistsError(f"Archive already exists: {destination}; use --replace to refresh it")
+    fd, name = tempfile.mkstemp(prefix=f".{destination.stem}-", suffix=".tmp", dir=destination.parent)
+    os.close(fd)
+    temporary = Path(name)
+    try:
+        with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for path, relative in paths:
+                archive.write(path, relative)
+        with zipfile.ZipFile(temporary) as archive:
+            if archive.testzip() is not None:
+                raise RuntimeError("Archive failed integrity check")
+        if destination.exists() and not replace:
+            raise FileExistsError(f"Archive already exists: {destination}")
+        temporary.replace(destination)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     registration = ROOT / "configs" / "submission.json"
@@ -110,6 +133,7 @@ def main():
     parser.add_argument("--rollnumber", default=registered_roll)
     parser.add_argument("--output-dir", type=Path, default=ROOT / "artifacts" / "full")
     parser.add_argument("--ai-log", type=Path, default=ROOT.parent / "ai_log")
+    parser.add_argument("--replace", action="store_true", help="Atomically replace an existing generated archive after validation")
     args = parser.parse_args()
     if not args.rollnumber or not re.fullmatch(r"[A-Za-z0-9_-]+", args.rollnumber):
         parser.error("Roll number must contain only letters, digits, underscores or hyphens")
@@ -118,14 +142,10 @@ def main():
     except (ValueError, FileNotFoundError) as exc:
         parser.error(str(exc))
     destination = ROOT.parent / f"{args.rollnumber}_A3.zip"
-    if destination.exists():
-        parser.error(f"Archive already exists: {destination}")
-    with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        for path, relative in paths:
-            archive.write(path, relative)
-    with zipfile.ZipFile(destination) as archive:
-        if archive.testzip() is not None:
-            raise RuntimeError("Archive failed integrity check")
+    try:
+        write_archive(paths, destination, args.replace)
+    except FileExistsError as exc:
+        parser.error(str(exc))
     print(destination)
 
 

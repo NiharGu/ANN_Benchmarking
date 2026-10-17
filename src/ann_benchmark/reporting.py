@@ -74,12 +74,14 @@ def report(rows, summary, destination, root):
     para("Faint points are evaluated configurations; lines show the nondominated measured final points among the configurations frozen on tuning data. Search speed uses single-query medians only. Dataset-dependent geometry and vector dimension can change traversal and scan efficiency.")
     winners = []
     winner_kinds = []
+    winner_points = {}
     for name in ("sift", "glove"):
         candidates = [final_point(rows, name, s["targets"]["0.95"])
                       for s in summary["datasets"][name]["selections"].values()]
         candidates = [r for r in candidates if r and r["recall"] >= 0.95]
         if candidates:
             winner = max(candidates, key=lambda r: r["qps"])
+            winner_points[name] = winner
             winner_kinds.append(winner["kind"])
             winners.append(f"{name.upper()}: {LABELS[winner['kind']]} at {winner['qps']:.1f} QPS")
         else:
@@ -88,6 +90,11 @@ def report(rows, summary, destination, root):
     if len(winner_kinds) == 2:
         para("The fastest index " + ("is the same on both datasets." if winner_kinds[0] == winner_kinds[1]
                                      else "changes between datasets."))
+    if len(winner_points) == 2 and all(point["kind"] == "hnsw" for point in winner_points.values()):
+        para("HNSW navigates graph neighbours and can avoid scanning most vectors, whereas IVF-Flat scans its selected lists. "
+             f"The selected HNSW efSearch is {winner_points['sift']['effort']} on SIFT and {winner_points['glove']['effort']} on GloVe; "
+             "the greater exploration effort helps explain GloVe's lower throughput. Geometry and memory-access costs also matter, "
+             "but their individual contributions were not instrumented.")
     page()
     heading("Target recall, build cost and memory")
     data = [["Dataset / index", "Target", "Final recall", "QPS", "Status"]]
@@ -111,7 +118,7 @@ def report(rows, summary, destination, root):
         pq = final_point(rows, name, selections["ivf_pq"]["fallback"])
         flat = final_point(rows, name, selections["ivf_flat"]["targets"]["0.95"] or selections["ivf_flat"]["fallback"])
         if pq and flat:
-            para(f"{name.upper()}: at its highest tuning-recall setting, PQ stores {pq['bytes_per_vector']:.1f} bytes/vector "
+            para(f"{name.upper()}: at its highest tuning-recall setting, PQ builds in {pq['build_s']:.1f} s, stores {pq['bytes_per_vector']:.1f} bytes/vector "
                  f"and achieves final recall {pq['recall']:.4f}; the selected IVF-Flat comparison stores "
                  f"{flat['bytes_per_vector']:.1f} bytes/vector at recall {flat['recall']:.4f}. "
                  f"Storage reduction is {100 * (1 - pq['index_bytes'] / flat['index_bytes']):.1f}%; "
@@ -171,7 +178,8 @@ def report(rows, summary, destination, root):
     para("The recall component " + ("supports" if changes["ivf_flat"] > changes["hnsw"] else "does not support") +
          " the predicted greater IVF-Flat degradation. The accompanying QPS plot is needed to judge the complete trade-off. "
          "The proposed mechanism is an interpretation; centroid occupancy and graph trajectories were not directly instrumented. "
-         "Headline averages can hide minority-cluster failures and query-dependent difficulty.")
+         "Within this range recall stayed high: no substantial failure was induced, so the proposed failure mode was not established. "
+         "Larger imbalances and minority-specific recall were not tested.")
     para(content["limitations"])
     destination.parent.mkdir(parents=True, exist_ok=True)
     def footer(canvas, doc):
