@@ -1,0 +1,8 @@
+{
+  "report.pdf": "bedb6d672d60f183f37b6839f203ca92c2e6438bb84a6b2f4b3187d23d7213ba",
+  "results/results.csv": "0d00022595cc8e4476ab6cd058c7566ab32a1053115d49342a44734ad2b99157",
+  "results/figures/cluster_imbalance.png": "0ff9bcccf46f90ee02068666436bf1706c6beba95b65a72286b73a70cf96c9d6",
+  "results/figures/glove_tradeoff.png": "e89ec0b60e8b3ef1ffd733318219f3affc623b13ec81348deecca86a9f7314f0",
+  "results/figures/query_difficulty.png": "54ef1ccdc9799323579b759d9498f46b0fd3c38658000e936a775b0fccb87482",
+  "results/figures/sift_tradeoff.png": "3e289ca62484cf78797ee66fa8c61e5da2c95e0407c1876554b3e55f40d48e5e"
+}
