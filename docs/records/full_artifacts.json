@@ -1,8 +1,8 @@
 {
-  "report.pdf": "139a8583b9ba190d28ddab52da226b0ab1a4a3f150fa4cc115a1070b7a44e140",
+  "report.pdf": "3f448bb76e68eb57758a05e3eca9e5c6f82cd9c3f7881fd355df115825cf1037",
   "results/results.csv": "0d00022595cc8e4476ab6cd058c7566ab32a1053115d49342a44734ad2b99157",
   "results/figures/cluster_imbalance.png": "511d671fe362846a32b359d70ffef583166f48aeb94b1267d9cd499eb24a80e6",
-  "results/figures/glove_tradeoff.png": "85a43a2ed52b717d4dcad1eacd2ba0390752b44e392f80ef83468fb507fc0871",
+  "results/figures/glove_tradeoff.png": "3ed5ddef24a1042406553c27821d31694c1c82bb8461dacb938ed3fdd9e4602e",
   "results/figures/query_difficulty.png": "54ef1ccdc9799323579b759d9498f46b0fd3c38658000e936a775b0fccb87482",
-  "results/figures/sift_tradeoff.png": "3e289ca62484cf78797ee66fa8c61e5da2c95e0407c1876554b3e55f40d48e5e"
+  "results/figures/sift_tradeoff.png": "a746dd0ff315489ff1c6562dce023985c6f370cb7dd5a722bc299ae6d7874f12"
 }
