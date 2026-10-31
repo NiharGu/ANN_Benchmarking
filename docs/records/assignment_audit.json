@@ -1,5 +1,5 @@
 {
-  "audited_at": "2026-10-31T02:09:46.418423+00:00",
+  "audited_at": "2026-10-31T03:52:49.044621+00:00",
   "assignment": "Assignment 3: Benchmarking Approximate Nearest Neighbour Search",
   "status": "pass",
   "raw_rows": 1435,
@@ -388,27 +388,27 @@
     {
       "requirement": "Report page 1: printed numeric traceability",
       "status": "pass",
-      "evidence": "6 formatted numeric checks reconstructed from recorded measurements"
+      "evidence": "4 formatted numeric checks reconstructed from recorded measurements"
     },
     {
       "requirement": "Report page 2: printed numeric traceability",
       "status": "pass",
-      "evidence": "4 formatted numeric checks reconstructed from recorded measurements"
+      "evidence": "40 formatted numeric checks reconstructed from recorded measurements"
     },
     {
       "requirement": "Report page 3: printed numeric traceability",
       "status": "pass",
-      "evidence": "42 formatted numeric checks reconstructed from recorded measurements"
+      "evidence": "19 formatted numeric checks reconstructed from recorded measurements"
     },
     {
       "requirement": "Report page 4: printed numeric traceability",
       "status": "pass",
-      "evidence": "19 formatted numeric checks reconstructed from recorded measurements"
+      "evidence": "16 formatted numeric checks reconstructed from recorded measurements"
     },
     {
       "requirement": "Report page 5: printed numeric traceability",
       "status": "pass",
-      "evidence": "16 formatted numeric checks reconstructed from recorded measurements"
+      "evidence": "8 formatted numeric checks reconstructed from recorded measurements"
     },
     {
       "requirement": "Report questions and numerical glyphs",
