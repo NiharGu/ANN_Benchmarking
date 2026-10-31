@@ -114,6 +114,21 @@ def audit(root, data_dir):
             require(len(condition) == 5 and {r["effort"] for r in condition} == {frozen} and
                     {r["vector_count"] for r in condition} == {100000} and {r["dimension"] for r in condition} == {32},
                     f"Part 4: ratio {ratio}, {kind}", "Control-selected effort fixed; 100K vectors, 32 dimensions and five final repetitions")
+    # Independent reconstruction, without calling the report's grouping helper.
+    from ann_benchmark.plotting import imbalance_groups
+    groups, counts = imbalance_groups(rows, summary)
+    labels = np.arange(profile["synthetic_queries"]) % 32
+    np.random.default_rng(profile["seed"] + 3).shuffle(labels)
+    for kind in ("hnsw", "ivf_flat"):
+        for ratio in (1, 4, 16, 64):
+            point = next(r for r in rows if r["dataset"] == f"clusters-{ratio}" and r["kind"] == kind and r["split"] == "final")
+            scores = np.asarray(json.loads(point["scores_json"]))
+            require(np.isclose(groups[kind][ratio]["dominant"], scores[labels == 0].mean()) and
+                    np.isclose(groups[kind][ratio]["other"], scores[labels != 0].mean()) and
+                    np.isclose((groups[kind][ratio]["dominant"] * counts["dominant"] +
+                                groups[kind][ratio]["other"] * counts["other"]) / len(scores), point["recall"]),
+                    f"Exploratory {kind}, imbalance {ratio}: subgroup traceability",
+                    "Reconstructed generator query labels and verified weighted subgroup recall equals raw overall recall")
     report = PdfReader(root.parent / "report.pdf")
     require(len(report.pages) <= 5 and "Part 4:" in report.pages[-1].extract_text() and
             [len(page.images) for page in report.pages] == [0, 2, 0, 1, 1],
@@ -127,7 +142,7 @@ def audit(root, data_dir):
     return {"audited_at": datetime.now(timezone.utc).isoformat(), "assignment": "Assignment 3: Benchmarking Approximate Nearest Neighbour Search",
             "status": "pass", "raw_rows": len(rows), "measurement_fingerprint": summary["fingerprint"], "checks": checks,
             "interpretation_limits": ["IVF-PQ did not reach recall 0.90/0.95; targets are correctly marked unmet.",
-                                      "The chosen imbalance range did not cause substantial degradation; the Part 4 hypothesis is unsupported.",
+                                      "Aggregate Part 4 results do not support the hypothesis; exploratory dominant-cluster recall reveals a larger IVF-Flat failure, based on only 32 final queries.",
                                       "Deployment estimates at 150K/10M are extrapolations, not measurements at those scales."]}
 
 

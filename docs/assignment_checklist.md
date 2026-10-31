@@ -46,10 +46,13 @@ proof of correctness.
 
 - IVF-PQ achieves lower recall at the tested compression settings. This is a
   measured failure to reach the targets, not an absent implementation.
-- The imbalance experiment does **not** support the predicted greater IVF-Flat
-  degradation. Recall stays high; no substantial failure is established in this
-  range. The PDF explicitly permits a hypothesis to turn out wrong. Larger
-  imbalances and minority-specific analysis were not tested, and are not claimed.
+- The preregistered aggregate imbalance result does not support greater IVF-Flat
+  degradation. Exploratory dominant-cluster analysis now reveals the hidden
+  failure: HNSW 0.9906 to 0.8250; IVF-Flat 0.9656 to 0.4625. Balanced queries
+  dilute this cluster to 32/1,000 queries. This supports a narrower descriptive
+  interpretation, not a claim that the original aggregate hypothesis succeeded.
+  Multiple seeds, larger query samples and direct mechanism instrumentation are
+  not available.
 - Recommendations at 150K/10M are labelled extrapolations. Serialized bytes do
   not include peak training RAM, and unmeasured ANN latency is not guaranteed.
 - Report interpretations still require the student's review; this audit does
@@ -57,7 +60,7 @@ proof of correctness.
 
 ## Audit evidence
 
-`records/assignment_audit.json` contains 70 independently evaluated checks against
-the full raw CSV and metadata. The test suite has 38 passing tests after the
+`records/assignment_audit.json` contains 78 independently evaluated checks against
+the full raw CSV and metadata. The test suite has 39 passing tests after the
 re-audit fixes. Final archive integrity, clean extracted quick reproduction and
 the archive hash are recorded outside the ZIP in `../submission_verification.json`.

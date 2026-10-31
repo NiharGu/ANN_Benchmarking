@@ -237,6 +237,12 @@ per-query recall aggregates, difficulty bins, synthetic controls, report layout
 and Git integrity. Its machine-readable record is in
 `docs/records/assignment_audit.json`. No performance timings are rerun.
 
-The report explicitly marks unreachable IVF-PQ targets and the unsupported
-cluster-imbalance hypothesis. An unsupported hypothesis is permitted by the
-assignment; no stronger failure is claimed than the observations show.
+The report explicitly marks unreachable IVF-PQ targets. Aggregate cluster-imbalance
+results do not support the registered prediction. Exploratory analysis during the
+quality review reconstructs final query labels from the unchanged generator
+(seed + 3) and shows a hidden dominant-cluster failure: at ratio 64, HNSW recall
+is 0.8250 and IVF-Flat 0.4625, versus 0.9906/0.9656 on control. These use the
+same recorded per-query scores and frozen effort; no tuning was repeated.
+The dominant subgroup has only 32 queries, so its evidence is descriptive,
+not a significance claim. This analysis is in plotting.py (presentation-only,
+excluded from computation fingerprints), and is tested against generated queries.

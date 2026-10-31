@@ -7,7 +7,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image, Table, TableStyle, PageBreak
 from .analysis import aggregate
-from .plotting import LABELS
+from .plotting import LABELS, imbalance_groups
 
 
 def final_point(rows, name, selected):
@@ -54,6 +54,11 @@ def report(rows, summary, destination, root):
     para(f"Seed: {summary['profile']['seed']}. Hypotheses committed at {env['hypothesis_commit'][:12]}; "
          f"source {env['source_commit'][:12]}; fingerprint {summary['fingerprint'][:16]}.")
     para(content["method"])
+    p = summary["profile"]
+    para(f"Each search condition has {p['repeats']} repetitions. HNSW: M={p['hnsw_m']}, efConstruction=200, "
+         f"efSearch={p['ef']}. IVF: nlist={p['nlist']}; nprobe={p['nprobe']} plus nlist, capped/deduplicated. "
+         f"IVF training uses a seeded sample of at most {p['training_limit']:,} vectors. PQ: 8 bits, "
+         "16 sub-vectors on SIFT and 20 on GloVe.")
     para("Tuning uses query positions 0-4999; final reporting uses positions 5000-9999. Quick mode takes the first 100 of each split and the first 100,000 database vectors, recomputing exact references. ANN settings are frozen using tuning recall and QPS before final searches.")
     data = [["Dataset", "Vectors", "Exact QPS single", "Exact QPS batch", "Stored agreement"]]
     for name in ("sift", "glove"):
@@ -98,7 +103,7 @@ def report(rows, summary, destination, root):
     page()
     heading("Target recall, build cost and memory")
     data = [["Dataset / index", "Target", "Final recall", "QPS", "Status"]]
-    costs = [["Dataset / index", "Build s", "Index MiB", "Bytes / vector"]]
+    costs = [["Dataset / index", "M or nlist / effort", "Build s", "Index MiB", "Bytes / vector"]]
     for name in ("sift", "glove"):
         for kind, selection in summary["datasets"][name]["selections"].items():
             for target in ("0.9", "0.95"):
@@ -107,11 +112,13 @@ def report(rows, summary, destination, root):
                              f"{point['qps']:.1f}" if point else "--",
                              ("met" if point["recall"] >= float(target) else "unmet on final") if point else "unmet on tuning"])
             point = final_point(rows, name, selection["targets"]["0.95"])
-            costs.append([f"{name} / {LABELS[kind]}", f"{point['build_s']:.2f}" if point else "--",
+            config = json.loads(point["config"]) if point else {}
+            setting = f"{config.get('M', config.get('nlist'))} / {point['effort']}" if point else "--"
+            costs.append([f"{name} / {LABELS[kind]}", setting, f"{point['build_s']:.2f}" if point else "--",
                           f"{point['index_bytes'] / 2**20:.2f}" if point else "--",
                           f"{point['bytes_per_vector']:.2f}" if point else "--"])
     table(data, [145, 45, 75, 70, 145])
-    table(costs, [180, 85, 100, 115])
+    table(costs, [135, 105, 70, 80, 90])
     para(content["cost"])
     for name in ("sift", "glove"):
         selections = summary["datasets"][name]["selections"]
@@ -129,6 +136,8 @@ def report(rows, summary, destination, root):
     picture("query_difficulty.png", 2.5)
     diff = summary["difficulty"]
     para(content["difficulty"])
+    para("Relative contrast = mean Euclidean distance / nearest-neighbour distance - 1. Tuning quartile boundaries: "
+         + ", ".join(f"{x:.4f}" for x in diff["boundaries"]) + ".")
     para("Final bin counts (hardest to easiest): " + ", ".join(map(str, diff["counts"])) + ".")
     outcomes = []
     for kind, values in diff["recalls"].items():
@@ -137,6 +146,9 @@ def report(rows, summary, destination, root):
         outcomes.append(f"{LABELS[kind]} {relation} the predicted hardest/easiest contrast"
                         + (" (highest-recall tuning fallback used)" if diff["fallback"][kind] else ""))
     para("; ".join(outcomes) + ". This directional comparison is descriptive, without a significance claim.")
+    para("Hardest/easiest bin recall: " + "; ".join(
+        f"{LABELS[k]} {v[0]:.4f}/{v[-1]:.4f}" for k, v in diff["recalls"].items()
+        if v[0] is not None and v[-1] is not None) + ". Difficulty changes with the query mix; a high global recall can hide harder-query misses.")
     para("Deployment estimates below assume linear exact scan cost and serialized bytes/vector, a 100 ms/query budget and 16 GB RAM (16 billion bytes). They are extrapolations, particularly at 10M, and exclude service overhead, peak training RAM and concurrent queries.")
     for name in ("sift", "glove"):
         exact = aggregate([r for r in rows if r["dataset"] == name and r["kind"] == "exact" and not r["batch"]])[0]
@@ -163,6 +175,9 @@ def report(rows, summary, destination, root):
     heading("Part 4: Controlled cluster imbalance")
     picture("cluster_imbalance.png", 2.6)
     para(content["imbalance"])
+    para("HNSW M=16, efConstruction=200; IVF-Flat nlist=256. Recall axis is zoomed; QPS bars show the "
+         "observed minimum-to-maximum across timing repetitions, not confidence intervals. Dominant cluster counts at ratios 1/4/16/64: "
+         + "/".join(str(summary["imbalance"][str(r)]["counts"][0]) for r in (1, 4, 16, 64)) + ".")
     para(f"Database count: {summary['profile']['synthetic_n']:,}; final queries: {summary['profile']['synthetic_queries']}. "
          "Dominant weights 1, 4, 16, 64 are compared against equal weights for every other cluster.")
     changes = {}
@@ -175,11 +190,17 @@ def report(rows, summary, destination, root):
              f"{'met' if frozen['target_reached'] else 'unmet, best-recall fallback used'}. "
              f"Recall change control to ratio 64: {-changes[kind]:+.4f}; "
              f"QPS ratio: {points[64]['qps'] / points[1]['qps']:.3f}.")
-    para("The recall component " + ("supports" if changes["ivf_flat"] > changes["hnsw"] else "does not support") +
-         " the predicted greater IVF-Flat degradation. The accompanying QPS plot is needed to judge the complete trade-off. "
-         "The proposed mechanism is an interpretation; centroid occupancy and graph trajectories were not directly instrumented. "
-         "Within this range recall stayed high: no substantial failure was induced, so the proposed failure mode was not established. "
-         "Larger imbalances and minority-specific recall were not tested.")
+    groups, group_counts = imbalance_groups(rows, summary)
+    para("The preregistered aggregate comparison does not support greater IVF-Flat degradation. "
+         f"Exploratory subgroup analysis added during review uses the same recorded queries: {group_counts['dominant']} "
+         f"from the dominant cluster and {group_counts['other']} from other clusters. Dominant-cluster recall, control to ratio 64: "
+         + "; ".join(f"{LABELS[k]} {groups[k][1]['dominant']:.4f} to {groups[k][64]['dominant']:.4f}" for k in ("hnsw", "ivf_flat"))
+         + ". Dashed curves show this subgroup; solid curves show overall recall.")
+    para("A much denser cluster can require more graph exploration or list probing at fixed effort. "
+         "IVF-Flat's larger dominant-cluster loss is consistent with the proposed failure mechanism, but is exploratory: "
+         "centroid occupancy and graph trajectories were not instrumented. Balanced queries heavily weight the other 31 clusters, "
+         "masking the dominant-cluster failure in overall recall. Only 32 final queries represent that cluster; larger query samples, "
+         "multiple seeds and larger imbalances were not tested.")
     para(content["limitations"])
     destination.parent.mkdir(parents=True, exist_ok=True)
     def footer(canvas, doc):

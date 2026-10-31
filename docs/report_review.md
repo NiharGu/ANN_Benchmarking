@@ -1,8 +1,6 @@
 # Report and submission review
 
-The quick report is a validation preview. Full measurements must finish before
-the report can be submitted. Presentation work proceeds without changing the
-benchmark source or starting competing timing jobs.
+The full report and measurements are complete. The latest quality review rechecked the original PDF and raw data, and improved presentation without changing measured searches.
 
 | Assignment question | Implemented coverage |
 | --- | --- |
@@ -24,7 +22,22 @@ Independent checks completed:
   fixed queries, increasing imbalance and coupled cluster geometry at all four
   registered conditions; results are in `records/synthetic_preflight.json`.
 
-Remaining dependent checks: full-data measurements and hypothesis conclusions,
-the full PDF's final page count, final artifact hashes, complete AI-session export,
-and quick reproduction from the extracted final archive. The supervisor runs
-these in order after the active benchmark succeeds.
+Latest quality review:
+
+- Added full grids, repetitions, selected build/search settings, contrast formula
+  and boundaries, actual occupancies, and quantitative difficulty comparisons.
+- Moved legends off data and added observed timing ranges to the synthetic figure.
+- Reconstructed generator labels from the final-query seed and discovered a
+  dominant-cluster recall failure hidden by the balanced-query aggregate.
+- Added dominant-cluster curves to the existing one-main-figure Part 4 page;
+  explicitly labelled this analysis exploratory and noted its 32-query subgroup.
+- Tests verify reconstructed labels reproduce actual generated final queries;
+  the audit independently checks subgroup scores and weighted overall means.
+- The current archive's extracted reproduction is recorded in the workspace
+  submission_verification.json and bound to its SHA-256.
+
+Scientific interpretation: the registered overall-recall prediction remains
+unsupported. The new subgroup analysis is post hoc and changes neither data,
+search effort nor query composition. It reveals an existing dominant-cluster
+failure instead of selecting new conditions to obtain the desired result. The
+report explicitly distinguishes these findings and avoids significance claims.
