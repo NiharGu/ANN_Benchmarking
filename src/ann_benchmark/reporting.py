@@ -76,6 +76,7 @@ def report(rows, summary, destination, root):
     text(f'CS4.406 · Information Retrieval & Extraction\nAssignment 3 · Roll number 2024115002 · {mode.upper()} results'.replace('\n', ' | '), 'subtitle')
     if mode != 'full':
         text('QUICK VALIDATION: subset results verify reproduction; they are not full-data assignment measurements.', 'sub')
+    text(f"Measurement fingerprint: {summary['fingerprint'][:16]}. Protocol and machine details: page 5.", 'note')
     section('Q1 · Which index is fastest at recall 0.95?')
     for name in selections:
         w = winners[name]
