@@ -249,13 +249,10 @@ excluded from computation fingerprints), and is tested against generated queries
 
 ## Report layout and graph visibility
 
-The five pages cover protocol/exact baseline; main trade-offs; operating costs
-and deployment; GloVe difficulty and limitations; and synthetic imbalance.
-Numbered captions and Q1–Q5 labels connect evidence to the assignment questions.
-All figures preserve measured coordinates and use consistent colors plus
-independent dash/marker encodings. The exact baseline has a dotted reference
-line and star; near-overlapping difficulty curves have a labelled detail panel.
-Synthetic overall and subgroup recall occupy separate panels in one main figure.
+The report follows Part 5 question order: Q1 winners and trade-off figures;
+Q2 operating points, build/storage costs and exact baseline; Q3 standard-data
+experiment; Q3 generated-data experiment (Part 4 stays on one page); Q4
+recommendations and Q5 limitations, with supporting protocol details.
 
 Tests include an exhaustive NumPy oracle for exact distances/tie-aware recall,
 identical-curve visibility regression, and report question/page/image/glyph

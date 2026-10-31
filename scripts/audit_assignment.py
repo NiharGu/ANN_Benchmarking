@@ -130,8 +130,8 @@ def audit(root, data_dir):
                     f"Exploratory {kind}, imbalance {ratio}: subgroup traceability",
                     "Reconstructed generator query labels and verified weighted subgroup recall equals raw overall recall")
     report = PdfReader(root.parent / "report.pdf")
-    require(len(report.pages) <= 5 and "Part 4:" in report.pages[-1].extract_text() and
-            [len(page.images) for page in report.pages] == [0, 2, 0, 1, 1],
+    require(len(report.pages) <= 5 and "Part 4:" in report.pages[3].extract_text() and
+            [len(page.images) for page in report.pages] == [2, 0, 1, 1, 0],
             "Report length and figures", "Five pages; two main curves, one difficulty figure, one synthetic figure; Part 4 on one page")
     # Check values actually printed in the PDF, not only JSON/CSV consistency.
     pages = [page.extract_text().replace(",", "") for page in report.pages]
@@ -140,7 +140,7 @@ def audit(root, data_dir):
         exact = [r for r in rows if r["dataset"] == name and r["kind"] == "exact"]
         single = float(np.median([r["qps"] for r in exact if not r["batch"]]))
         batch = float(np.median([r["qps"] for r in exact if r["batch"]]))
-        printed[0] += [f"{single:.1f}", f"{batch:.1f}", f"{batch/single:.2f}"]
+        printed[1] += [f"{single:.1f}", f"{batch:.1f}", f"{batch/single:.2f}"]
         candidates = []
         for kind, selection in summary["datasets"][name]["selections"].items():
             for target in ("0.9", "0.95"):
@@ -150,30 +150,30 @@ def audit(root, data_dir):
                 measured = [r for r in rows if r["dataset"] == name and r["split"] == "final" and r["key"] == chosen["key"]]
                 r = measured[0]
                 median = float(np.median([p["qps"] for p in measured]))
-                printed[2] += [f"{r['recall']:.4f}", f"{median:.1f}"]
+                printed[1] += [f"{r['recall']:.4f}", f"{median:.1f}"]
                 if target == "0.95":
-                    printed[2] += [f"{r['build_s']:.2f}", f"{r['index_bytes']/2**20:.2f}", f"{r['bytes_per_vector']:.2f}"]
+                    printed[1] += [f"{r['build_s']:.2f}", f"{r['index_bytes']/2**20:.2f}", f"{r['bytes_per_vector']:.2f}"]
                     if r["recall"] >= .95:
                         candidates.append((median, r))
             fallback = next(r for r in rows if r["dataset"] == name and r["split"] == "final" and r["key"] == selection["fallback"]["key"])
             if kind == "ivf_pq":
-                printed[2] += [f"{fallback['build_s']:.1f}", f"{fallback['bytes_per_vector']:.1f}", f"{fallback['recall']:.4f}"]
+                printed[1] += [f"{fallback['build_s']:.1f}", f"{fallback['bytes_per_vector']:.1f}", f"{fallback['recall']:.4f}"]
         winner = max(candidates, key=lambda p: p[0])
-        printed[1] += [f"{winner[0]:.1f}", f"{winner[1]['recall']:.4f}"]
+        printed[0] += [f"{winner[0]:.1f}", f"{winner[1]['recall']:.4f}"]
         r = exact[0]
         for n in (150000, 10000000):
-            printed[2] += [f"{1000/single*n/r['vector_count']:.1f}", f"{r['bytes_per_vector']*n/1e9:.2f}"]
+            printed[4] += [f"{1000/single*n/r['vector_count']:.1f}", f"{r['bytes_per_vector']*n/1e9:.2f}"]
     for kind, values in difficulty["recalls"].items():
-        printed[3] += [f"{v:.4f}" for v in values]
-    printed[3] += [str(n) for n in difficulty["counts"]] + [f"{b:.4f}" for b in difficulty["boundaries"]]
+        printed[2] += [f"{v:.4f}" for v in values]
+    printed[2] += [str(n) for n in difficulty["counts"]] + [f"{b:.4f}" for b in difficulty["boundaries"]]
     for kind in ("hnsw", "ivf_flat"):
         for ratio in (1, 4, 16, 64):
             r = next(r for r in rows if r["dataset"] == f"clusters-{ratio}" and r["kind"] == kind and r["split"] == "final")
-            printed[4] += [f"{r['recall']:.4f}", f"{groups[kind][ratio]['dominant']:.4f}"]
+            printed[3] += [f"{r['recall']:.4f}", f"{groups[kind][ratio]['dominant']:.4f}"]
     for i, expected in enumerate(printed):
         require(all(value in pages[i] for value in expected), f"Report page {i+1}: printed numeric traceability",
                 f"{len(expected)} formatted numeric checks reconstructed from recorded measurements")
-    require(all(f"Q{i}" in " ".join(pages) for i in range(1,6)) and not any("■" in p for p in pages),
+    require(all(label in pages[i] for i, label in enumerate(("Q1 ·", "Q2 ·", "Q3 ·", "Q3 ·", "Q4 ·"))) and "Q5 ·" in pages[4] and not any("■" in p for p in pages),
             "Report questions and numerical glyphs", "All Q1–Q5 answers present; no unsupported-glyph replacement squares")
     hypothesis = summary["environment"]["hypothesis_commit"]
     for source in {r["source_commit"] for r in rows}:

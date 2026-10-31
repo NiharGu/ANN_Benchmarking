@@ -24,7 +24,7 @@ def report(rows, summary, destination, root):
     ink, accent, muted = '#172b40', '#176d7a', '#526170'
     width = A4[0] - 84
     styles = {
-        'title': ParagraphStyle('Title', fontName='Helvetica-Bold', fontSize=23, leading=27, textColor=colors.HexColor(ink), spaceAfter=9),
+        'title': ParagraphStyle('Title', fontName='Helvetica-Bold', fontSize=17, leading=21, textColor=colors.HexColor(ink), spaceAfter=9),
         'subtitle': ParagraphStyle('Subtitle', fontName='Helvetica', fontSize=10, leading=14, textColor=colors.HexColor(muted), spaceAfter=12),
         'section': ParagraphStyle('Section', fontName='Helvetica-Bold', fontSize=15, leading=19, textColor=colors.HexColor(ink), spaceAfter=9, keepWithNext=True),
         'sub': ParagraphStyle('Subsection', fontName='Helvetica-Bold', fontSize=10.5, leading=14, textColor=colors.HexColor(accent), spaceBefore=8, spaceAfter=5, keepWithNext=True),
@@ -56,8 +56,9 @@ def report(rows, summary, destination, root):
         story.extend([t, Spacer(1, 7)])
     def picture(name, caption):
         image = Image(str(destination.parent / 'results' / 'figures' / name))
-        image.drawHeight *= width / image.drawWidth
-        image.drawWidth = width
+        image_width = width * (0.90 if name.endswith('_tradeoff.png') else 1)
+        image.drawHeight *= image_width / image.drawWidth
+        image.drawWidth = image_width
         story.extend([image, Paragraph(escape(caption), styles['caption'])])
     def page():
         story.append(PageBreak())
@@ -75,43 +76,7 @@ def report(rows, summary, destination, root):
     text(f'CS4.406 · Information Retrieval & Extraction\nAssignment 3 · Roll number 2024115002 · {mode.upper()} results'.replace('\n', ' | '), 'subtitle')
     if mode != 'full':
         text('QUICK VALIDATION: subset results verify reproduction; they are not full-data assignment measurements.', 'sub')
-    sub('Overview')
-    text(prose['overview'])
-    section('1  Experimental protocol and exact baseline')
-    sub('Data, splits and correctness')
-    text(f"SIFT contains {summary['datasets']['sift']['metadata']['indexed']:,} indexed 128D vectors; GloVe contains "
-         f"{summary['datasets']['glove']['metadata']['indexed']:,} indexed 100D vectors. Both use Euclidean distance; GloVe database and query vectors are normalized. "
-         f"The first {profile['queries']:,} queries from positions 0–4999 tune parameters; {profile['queries']:,} queries from positions 5000–9999 provide held-out results. "
-         'Quick mode restricts database and query counts and recomputes exact neighbours.')
-    text(prose['method'])
-    sub('Single-thread timing and search settings')
-    text(f"FAISS and BLAS/OpenMP use one thread. Every search condition has {profile['repeats']} measured repetitions after warm-up; tables report median QPS. "
-         + prose['timing'])
-    table([
-        ['Index', 'Build settings', 'Search sweep'],
-        ['HNSW', f"M = {', '.join(map(str, profile['hnsw_m']))}; efConstruction = 200", ', '.join(map(str, profile['ef']))],
-        ['IVF-Flat / IVF-PQ', f"nlist = {', '.join(map(str, profile['nlist']))}", ', '.join(map(str, profile['nprobe'])) + '; plus nlist, capped and deduplicated'],
-    ], [1.15, 1.6, 2.5], 'Protocol. Seed 2026; IVF uses a seeded training sample of at most 200,000 vectors. PQ uses 8-bit codes: 16 sub-vectors (SIFT), 20 (GloVe).')
-    baseline = [['Dataset', 'Single QPS', 'Batch QPS', 'Batch gain', 'Stored agreement']]
-    for name in selections:
-        single = exacts[name]['qps']
-        batch = np.median([r['qps'] for r in rows if r['dataset'] == name and r['kind'] == 'exact' and r['batch']])
-        agreement = summary['datasets'][name]['stored_agreement']
-        baseline.append([name.upper(), f'{single:.1f}', f'{batch:.1f}', f'{batch/single:.2f}×', f'{agreement:.6f}' if agreement is not None else 'N/A: subset'])
-    table(baseline, [1, 1, 1, 1, 1.4], 'Table 1. Exact FAISS L2 baseline; batch search sends the entire evaluation split in one call.')
-    text(prose['batch'])
-    memory_gib = int(env['memory'].splitlines()[0].split()[1]) / 1024**2
-    text(f"Machine: {env['cpu']}; {env['logical_cpus']} logical CPUs, {memory_gib:.2f} GiB RAM. Python {env['python']}. "
-         + '; '.join(f'{k} {v}' for k,v in env['versions'].items()) + '.', 'note')
-    text(f"Provenance: hypotheses {env['hypothesis_commit'][:12]}; measured source {env['source_commit'][:12]}; fingerprint {summary['fingerprint'][:16]}. "
-         'Complete grids, environment and raw repetitions are supplied in code/ and results/results.csv.', 'note')
-
-    page()
-    section('2  ANN performance on SIFT and GloVe')
-    text('Parameters are selected on tuning queries before any held-out ANN evaluation. Figures show the measured final frontiers of those frozen configurations; faint points are other evaluated settings. Lines connect measurements and do not imply interpolation.', 'note')
-    picture('sift_tradeoff.png', 'Figure 1. SIFT recall–throughput trade-off. The dotted horizontal line is exact single-query throughput; the star locates exact recall 1.0. The vertical guide marks recall 0.95.')
-    picture('glove_tradeoff.png', 'Figure 2. GloVe recall–throughput trade-off, with identical series styles. Throughput is logarithmic. Hollow, differently shaped markers and distinct line patterns keep close curves identifiable.')
-    sub('Q1 · Which index is fastest at recall 0.95?')
+    section('Q1 · Which index is fastest at recall 0.95?')
     for name in selections:
         w = winners[name]
         text(f"{name.upper()}: {LABELS[w['kind']]} reaches recall {w['recall']:.4f} at {w['qps']:,.1f} QPS among tuning-selected target settings."
@@ -121,8 +86,11 @@ def report(rows, summary, destination, root):
              f"HNSW requires efSearch {winners['sift']['effort']} on SIFT and {winners['glove']['effort']} on GloVe; the larger exploration budget helps explain the latter's lower QPS. "
              'Geometry and memory-access effects were not separately instrumented.')
 
+    text('Parameters are selected on tuning queries before any held-out ANN evaluation. Figures show the measured final frontiers of those frozen configurations; faint points are other evaluated settings. Lines connect measurements and do not imply interpolation.', 'note')
+    picture('sift_tradeoff.png', 'Figure 1. SIFT recall–throughput trade-off. The dotted horizontal line is exact single-query throughput; the star locates exact recall 1.0. The vertical guide marks recall 0.95.')
+    picture('glove_tradeoff.png', 'Figure 2. GloVe recall–throughput trade-off, with identical series styles. Throughput is logarithmic. Hollow, differently shaped markers and distinct line patterns keep close curves identifiable.')
     page()
-    section('2  Operating points and deployment costs')
+    section('Q2 · Build time, memory and the PQ trade-off')
     targets = [['Dataset / index', 'Recall at ≥0.90', 'QPS', 'Recall at ≥0.95', 'QPS']]
     costs = [['Dataset / index', 'M or nlist / effort', 'Build (s)', 'Size (MiB)', 'Bytes/vector']]
     for name, sels in selections.items():
@@ -136,9 +104,9 @@ def report(rows, summary, destination, root):
             cfg = json.loads(r['config']) if r else {}
             costs.append([f'{name.upper()} / {LABELS[kind]}', f"{cfg.get('M', cfg.get('nlist'))} / {r['effort']}" if r else '—',
                           f"{r['build_s']:.2f}" if r else '—', f"{r['index_bytes']/2**20:.2f}" if r else '—', f"{r['bytes_per_vector']:.2f}" if r else '—'])
-    table(targets, [1.65, 1.2, .85, 1.2, .85], 'Table 2. Fastest tuning-selected settings meeting each target; recall and QPS are held-out measurements. Unreached means no tuning setting met the target; * marks a final target miss.')
-    table(costs, [1.65, 1.2, .85, 1, 1], 'Table 3. Cost of the selected recall-0.95 setting. Effort is efSearch for HNSW or nprobe for IVF. Missing entries indicate an unreachable target.')
-    sub('Q2 · Build time, memory and the PQ trade-off')
+    table(targets, [1.65, 1.2, .85, 1.2, .85], 'Table 1. Fastest tuning-selected settings meeting each target; recall and QPS are held-out measurements. Unreached means no tuning setting met the target; * marks a final target miss.')
+    table(costs, [1.65, 1.2, .85, 1, 1], 'Table 2. Cost of the selected recall-0.95 setting. Effort is efSearch for HNSW or nprobe for IVF. Missing entries indicate an unreachable target.')
+    sub('What PQ saves and gives up')
     text(prose['cost'])
     for name, sels in selections.items():
         pq = final_point(rows, name, sels['ivf_pq']['fallback'])
@@ -146,23 +114,18 @@ def report(rows, summary, destination, root):
         text(f"{name.upper()}: highest-tuning-recall PQ builds in {pq['build_s']:.1f} s, uses {pq['bytes_per_vector']:.1f} bytes/vector and reaches final recall {pq['recall']:.4f}. "
              f"That is {100*(1-pq['index_bytes']/flat['index_bytes']):.1f}% smaller than the selected IVF-Flat index, whose recall is {flat['recall']:.4f}. "
              'The storage comparison is therefore not at equal recall.')
-    sub('Q4 · 150K or 10M vectors, 100 ms/query, 16 GB RAM')
-    deployment = [['Dataset', '150K exact ms / GB', '10M exact ms / GB', '10M ANN candidate']]
-    for name, exact in exacts.items():
-        vals = [f"{1000/exact['qps']*n/exact['vector_count']:.1f} / {exact['bytes_per_vector']*n/1e9:.2f}" for n in (150000, 10000000)]
-        w = winners[name]
-        if w:
-            cfg = json.loads(w['config'])
-            setting = f"M={cfg['M']}, ef={w['effort']}" if w['kind']=='hnsw' else f"nlist={cfg['nlist']}, nprobe={w['effort']}"
-            choice = f"{LABELS[w['kind']]}: {setting}; ~{w['bytes_per_vector']*1e7/1e9:.2f} GB"
-        else:
-            choice = 'No measured recall-0.95 candidate'
-        deployment.append([name.upper(), *vals, choice])
-    table(deployment, [.75, 1.2, 1.2, 2.05], 'Table 4. Extrapolations from measured single-query exact cost and serialized bytes/vector; GB means one billion bytes.')
-    text(prose['deployment'])
-
+    sub('Exact baseline and batching')
+    baseline = [['Dataset', 'Single QPS', 'Batch QPS', 'Batch gain', 'Stored agreement']]
+    for name in selections:
+        single = exacts[name]['qps']
+        batch = np.median([r['qps'] for r in rows if r['dataset'] == name and r['kind'] == 'exact' and r['batch']])
+        agreement = summary['datasets'][name]['stored_agreement']
+        baseline.append([name.upper(), f'{single:.1f}', f'{batch:.1f}', f'{batch/single:.2f}×', f'{agreement:.6f}' if agreement is not None else 'N/A: subset'])
+    table(baseline, [1, 1, 1, 1, 1.4], 'Table 3. Exact FAISS L2 baseline; batch search sends the entire evaluation split in one call.')
+    text(prose['batch'])
     page()
-    section('3  Query difficulty on GloVe-100')
+    section('Q3 · What the experiments show')
+    sub('Part 3: GloVe query difficulty')
     sub('Registered hypothesis and experimental design')
     text(prose['difficulty_hypothesis'])
     diff = summary['difficulty']
@@ -173,20 +136,17 @@ def report(rows, summary, destination, root):
     for i in range(4):
         bintable.append([f'{i+1}'+(' · hardest' if i==0 else ' · easiest' if i==3 else ''), diff['counts'][i],
                          *['—' if diff['recalls'][k][i] is None else f"{diff['recalls'][k][i]:.4f}" for k in ('hnsw','ivf_flat','ivf_pq')]])
-    table(bintable, [1.1,.7,1.1,1.2,1.1], 'Table 5. Final bin counts and recalls. Unequal counts follow from applying tuning boundaries to held-out queries.')
-    sub('Q3 · What difficulty hides in headline recall')
+    table(bintable, [1.1,.7,1.1,1.2,1.1], 'Table 4. Final bin counts and recalls. Unequal counts follow from applying tuning boundaries to held-out queries.')
+    sub('Outcome and implications for headline recall')
     directional = [LABELS[k] for k,v in diff['recalls'].items() if v[0] is not None and v[-1] is not None and v[0]<v[-1]]
     support = ('The results support the registered direction for all three indexes. ' if len(directional) == len(diff['recalls']) else 'The registered direction is not supported by every index. ')
     text(support + 'Lower recall in the hardest than the easiest bin is observed for ' + (', '.join(directional) if directional else 'none of the indexes') + '. ' + prose['difficulty_interpretation'])
     fallback = [LABELS[k] for k,v in diff['fallback'].items() if v]
     if fallback:
         text('Highest-recall tuning fallback used for ' + ', '.join(fallback) + '; this is not a recall-0.95 configuration.', 'note')
-    sub('Q5 · Two ways this benchmark could mislead')
-    text(prose['workload_limit'])
-    text(prose['machine_limit'])
-
     page()
-    section('Part 4: Controlled cluster imbalance')
+    section('Q3 · Experiments and implications (continued)')
+    sub('Part 4: Controlled cluster imbalance')
     sub('Registered hypothesis and one-factor design')
     text(prose['imbalance_hypothesis'])
     text(f"Generate {profile['synthetic_n']:,} vectors in 32 dimensions from 32 Gaussian clusters (centroid standard deviation 1, within-cluster standard deviation 0.5). "
@@ -207,14 +167,56 @@ def report(rows, summary, destination, root):
             endpoints[kind,ratio]=r
             values.append(f"{r['recall']:.4f} / {group[kind][ratio]['dominant']:.4f}")
         synthtable.append([ratio, f"{summary['imbalance'][str(ratio)]['counts'][0]:,}", *values])
-    table(synthtable, [.5,1.05,1.65,1.75], 'Table 6. Occupancy and subgroup recall; subgroup scores reuse the original recorded per-query results.')
-    sub('Q3 · Outcome, mechanism and limits')
+    table(synthtable, [.5,1.05,1.65,1.75], 'Table 5. Occupancy and subgroup recall; subgroup scores reuse the original recorded per-query results.')
+    sub('Outcome, mechanism and limits')
     changes={k:endpoints[k,1]['recall']-endpoints[k,64]['recall'] for k in ('hnsw','ivf_flat')}
     text('The preregistered aggregate comparison ' + ('supports' if changes['ivf_flat']>changes['hnsw'] else 'does not support') + ' greater IVF-Flat degradation. ' +
          '; '.join(f"{LABELS[k]} overall recall changes by {-changes[k]:+.4f}; QPS is {endpoints[k,64]['qps']/endpoints[k,1]['qps']:.3f}× control" for k in changes) + '.')
     text(f"Exploratory subgroup analysis during review uses {counts['dominant']} dominant-cluster and {counts['other']} other-cluster queries. "
          + prose['imbalance_interpretation'])
     text(prose['imbalance_limits'], 'note')
+
+    page()
+    section('Q4 · 150K or 10M vectors: which index?')
+    text('Decision constraints: 100 ms per query and 16 GB RAM. Estimates below apply the measured single-query exact timings and serialized bytes per vector to the requested scales; they are not additional benchmark runs.', 'note')
+    deployment = [['Dataset', '150K exact ms / GB', '10M exact ms / GB', '10M ANN candidate']]
+    for name, exact in exacts.items():
+        vals = [f"{1000/exact['qps']*n/exact['vector_count']:.1f} / {exact['bytes_per_vector']*n/1e9:.2f}" for n in (150000, 10000000)]
+        w = winners[name]
+        if w:
+            cfg = json.loads(w['config'])
+            setting = f"M={cfg['M']}, ef={w['effort']}" if w['kind']=='hnsw' else f"nlist={cfg['nlist']}, nprobe={w['effort']}"
+            choice = f"{LABELS[w['kind']]}: {setting}; ~{w['bytes_per_vector']*1e7/1e9:.2f} GB"
+        else:
+            choice = 'No measured recall-0.95 candidate'
+        deployment.append([name.upper(), *vals, choice])
+    table(deployment, [.75, 1.2, 1.2, 2.05], 'Table 6. Extrapolations from measured single-query exact cost and serialized bytes/vector; GB means one billion bytes.')
+    text(prose['deployment'])
+
+    sub('Q5 · Two ways this benchmark could mislead')
+    text(prose['workload_limit'])
+    text(prose['machine_limit'])
+
+    sub('Measurement protocol supporting Q1–Q5')
+    sub('Data, splits and correctness')
+    text(f"SIFT contains {summary['datasets']['sift']['metadata']['indexed']:,} indexed 128D vectors; GloVe contains "
+         f"{summary['datasets']['glove']['metadata']['indexed']:,} indexed 100D vectors. Both use Euclidean distance; GloVe database and query vectors are normalized. "
+         f"The first {profile['queries']:,} queries from positions 0–4999 tune parameters; {profile['queries']:,} queries from positions 5000–9999 provide held-out results. "
+         'Quick mode restricts database and query counts and recomputes exact neighbours.')
+    text(prose['method'])
+    sub('Single-thread timing and search settings')
+    text(f"FAISS and BLAS/OpenMP use one thread. Every search condition has {profile['repeats']} measured repetitions after warm-up; tables report median QPS. "
+         + prose['timing'])
+    table([
+        ['Index', 'Build settings', 'Search sweep'],
+        ['HNSW', f"M = {', '.join(map(str, profile['hnsw_m']))}; efConstruction = 200", ', '.join(map(str, profile['ef']))],
+        ['IVF-Flat / IVF-PQ', f"nlist = {', '.join(map(str, profile['nlist']))}", ', '.join(map(str, profile['nprobe'])) + '; plus nlist, capped and deduplicated'],
+    ], [1.15, 1.6, 2.5], 'Protocol. Seed 2026; IVF uses a seeded training sample of at most 200,000 vectors. PQ uses 8-bit codes: 16 sub-vectors (SIFT), 20 (GloVe).')
+    memory_gib = int(env['memory'].splitlines()[0].split()[1]) / 1024**2
+    text(f"Machine: {env['cpu']}; {env['logical_cpus']} logical CPUs, {memory_gib:.2f} GiB RAM. Python {env['python']}. "
+         + '; '.join(f'{k} {v}' for k,v in env['versions'].items()) + '.', 'note')
+    text(f"Provenance: hypotheses {env['hypothesis_commit'][:12]}; measured source {env['source_commit'][:12]}; fingerprint {summary['fingerprint'][:16]}. "
+         'Complete grids, environment and raw repetitions are supplied in code/ and results/results.csv.', 'note')
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     def furniture(canvas, doc):

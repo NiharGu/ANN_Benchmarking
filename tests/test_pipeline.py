@@ -53,10 +53,13 @@ def test_tiny_pipeline_resume_and_render(tmp_path):
     assert len(report.pages) == 5
     text = "\n".join(page.extract_text() for page in report.pages)
     assert all(f"Q{i}" in text for i in range(1, 6))
-    assert "Part 4:" in report.pages[4].extract_text()
-    assert "Part 4:" not in report.pages[3].extract_text()
+    assert "Part 4:" in report.pages[3].extract_text()
+    assert "Part 4:" not in report.pages[4].extract_text()
+    page_text = [page.extract_text() for page in report.pages]
+    assert all(label in page_text[i] for i, label in enumerate(("Q1 ·", "Q2 ·", "Q3 ·", "Q3 ·", "Q4 ·")))
+    assert "Q5 ·" in page_text[4]
     assert "■" not in text  # Detect unsupported glyphs in numerical labels.
-    assert [len(page.images) for page in report.pages] == [0, 2, 0, 1, 1]
+    assert [len(page.images) for page in report.pages] == [2, 0, 1, 1, 0]
     assert len(list((output / "results" / "figures").glob("*.png"))) == 4
     with csv_path.open() as stream:
         rows = list(csv.DictReader(stream))

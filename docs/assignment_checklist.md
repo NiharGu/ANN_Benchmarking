@@ -26,7 +26,7 @@ proof of correctness.
 | Three settings plus unchanged control | Ratios 4/16/64 and equal-occupancy control 1. Size, dimensions, centroids, spread and query sets held fixed. |
 | At most 500K generated vectors; reproducible generator | 100K vectors per condition. Full-size preflight independently checks repeatability, fixed queries, coupled geometry and occupancy. |
 | Hypotheses committed before experiments | Both registered at 8880c9f; this commit precedes measured source c64d2b5 and the result-history commits. |
-| Part 4 one main figure and at most one page | One three-panel figure and discussion on report page 5. |
+| Part 4 one main figure and at most one page | One three-panel figure and discussion on report page 4. |
 | Report at most five pages; all five questions | Five-page PDF. Winners, costs, experiments, deployment estimates and two tested/untested limitations are covered. |
 | One machine, specs and versions; own metrics/timing/plots | Hardware and libraries recorded; no ann-benchmarks runner or external benchmark results used. |
 

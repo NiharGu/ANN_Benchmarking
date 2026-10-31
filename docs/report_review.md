@@ -4,11 +4,11 @@ The full report and measurements are complete. The latest quality review recheck
 
 | Assignment question | Implemented coverage |
 | --- | --- |
-| Fastest at recall 0.95 on each dataset | Page 2 names measured winners among tuning-selected target settings and explicitly states whether the index changes across datasets. Unmet targets remain visible. |
-| Build cost, memory and PQ trade-off | Page 3 includes target/cost tables and quantitative PQ storage reductions, with achieved recalls attached to qualify comparisons. |
-| What the two experiments imply | Pages 4–5 compare registered predictions to measured outcomes and explain why query mix and cluster-specific failures can undermine headline averages. |
-| 150K / 10M, 100 ms, 16 GB | Page 3 scales measured exact scan costs, treats 16 GB as 16 billion bytes, and labels unmeasured-scale ANN choices as candidates requiring retuning. |
-| Two misleading benchmark effects | Page 4 discusses workload shape and machine effects, distinguishing performed controls from untested concurrency, cache and thermal effects. |
+| Fastest at recall 0.95 on each dataset | Page 1 names measured winners among tuning-selected target settings and explicitly states whether the index changes across datasets. Unmet targets remain visible. |
+| Build cost, memory and PQ trade-off | Page 2 includes target/cost tables and quantitative PQ storage reductions, with achieved recalls attached to qualify comparisons. |
+| What the two experiments imply | Pages 3–4 compare registered predictions to measured outcomes and explain why query mix and cluster-specific failures can undermine headline averages. |
+| 150K / 10M, 100 ms, 16 GB | Page 5 scales measured exact scan costs, treats 16 GB as 16 billion bytes, and labels unmeasured-scale ANN choices as candidates requiring retuning. |
+| Two misleading benchmark effects | Page 5 discusses workload shape and machine effects, distinguishing performed controls from untested concurrency, cache and thermal effects. |
 
 Independent checks completed:
 
@@ -44,9 +44,11 @@ report explicitly distinguishes these findings and avoids significance claims.
 
 ## Report redesign and visibility review
 
-The report now uses a five-page academic layout: (1) protocol and exact baseline,
-(2) both held-out trade-off figures and Q1, (3) target/cost tables and Q2/Q4,
-(4) standard-data experiment and Q3/Q5, (5) the complete synthetic experiment.
+The report follows the Part 5 question order: (1) Q1 winners and both trade-off
+figures; (2) Q2 operating-point/cost tables, PQ trade-offs and exact baseline;
+(3) Q3 standard-data experiment; (4) Q3 synthetic experiment, including all of
+Part 4 on one page; (5) Q4 recommendations followed by Q5 limitations and the
+supporting measurement protocol. This retains every required figure and table.
 Figures have numbered captions and tables state their selection/measurement
 scope. Image aspect ratios are preserved; unsupported numerical glyphs are
 checked by the end-to-end test.
