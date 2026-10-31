@@ -194,7 +194,7 @@ def report(rows, summary, destination, root):
     table(deployment, [.75, 1.2, 1.2, 2.05], 'Table 6. Extrapolations from measured single-query exact cost and serialized bytes/vector; GB means one billion bytes.')
     text(prose['deployment'])
 
-    sub('Q5 · Two ways this benchmark could mislead')
+    section('Q5 · Two ways this benchmark could mislead')
     text(prose['workload_limit'])
     text(prose['machine_limit'])
 
