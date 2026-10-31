@@ -176,7 +176,8 @@ def report(rows, summary, destination, root):
     table(bintable, [1.1,.7,1.1,1.2,1.1], 'Table 5. Final bin counts and recalls. Unequal counts follow from applying tuning boundaries to held-out queries.')
     sub('Q3 · What difficulty hides in headline recall')
     directional = [LABELS[k] for k,v in diff['recalls'].items() if v[0] is not None and v[-1] is not None and v[0]<v[-1]]
-    text('Lower recall in the hardest than the easiest bin is observed for ' + (', '.join(directional) if directional else 'none of the indexes') + '. ' + prose['difficulty_interpretation'])
+    support = ('The results support the registered direction for all three indexes. ' if len(directional) == len(diff['recalls']) else 'The registered direction is not supported by every index. ')
+    text(support + 'Lower recall in the hardest than the easiest bin is observed for ' + (', '.join(directional) if directional else 'none of the indexes') + '. ' + prose['difficulty_interpretation'])
     fallback = [LABELS[k] for k,v in diff['fallback'].items() if v]
     if fallback:
         text('Highest-recall tuning fallback used for ' + ', '.join(fallback) + '; this is not a recall-0.95 configuration.', 'note')

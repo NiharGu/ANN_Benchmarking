@@ -6,7 +6,7 @@ The full report and measurements are complete. The latest quality review recheck
 | --- | --- |
 | Fastest at recall 0.95 on each dataset | Page 2 names measured winners among tuning-selected target settings and explicitly states whether the index changes across datasets. Unmet targets remain visible. |
 | Build cost, memory and PQ trade-off | Page 3 includes target/cost tables and quantitative PQ storage reductions, with achieved recalls attached to qualify comparisons. |
-| What the two experiments imply | Pages 4–5 compare registered predictions to measured outcomes and explain why query mix and minority clusters can undermine headline averages. |
+| What the two experiments imply | Pages 4–5 compare registered predictions to measured outcomes and explain why query mix and cluster-specific failures can undermine headline averages. |
 | 150K / 10M, 100 ms, 16 GB | Page 3 scales measured exact scan costs, treats 16 GB as 16 billion bytes, and labels unmeasured-scale ANN choices as candidates requiring retuning. |
 | Two misleading benchmark effects | Page 4 discusses workload shape and machine effects, distinguishing performed controls from untested concurrency, cache and thermal effects. |
 
@@ -70,3 +70,11 @@ are scientific extensions rather than missing assignment requirements.
 The final raw-result audit now also extracts the PDF text and checks printed
 baseline, target, cost, extrapolation, bin and subgroup numbers against recorded
 measurements, plus Q1–Q5 coverage and unsupported glyphs (84 checks total).
+
+## Final consistency check
+
+Part 3 explicitly states that the measured direction supports the registered
+hypothesis for all three indexes, without statistical significance claims. Part 4
+separately states that its aggregate prediction was unsupported and that the
+post hoc dominant-cluster result does not establish the originally proposed
+minority-cluster mechanism. No recorded measurements were changed.
