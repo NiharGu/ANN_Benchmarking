@@ -191,15 +191,20 @@ def report(rows, summary, destination, root):
              f"Recall change control to ratio 64: {-changes[kind]:+.4f}; "
              f"QPS ratio: {points[64]['qps'] / points[1]['qps']:.3f}.")
     groups, group_counts = imbalance_groups(rows, summary)
-    para("The preregistered aggregate comparison does not support greater IVF-Flat degradation. "
+    para("The preregistered aggregate comparison " +
+         ("supports" if changes["ivf_flat"] > changes["hnsw"] else "does not support") +
+         " greater IVF-Flat degradation. "
          f"Exploratory subgroup analysis added during review uses the same recorded queries: {group_counts['dominant']} "
          f"from the dominant cluster and {group_counts['other']} from other clusters. Dominant-cluster recall, control to ratio 64: "
          + "; ".join(f"{LABELS[k]} {groups[k][1]['dominant']:.4f} to {groups[k][64]['dominant']:.4f}" for k in ("hnsw", "ivf_flat"))
          + ". Dashed curves show this subgroup; solid curves show overall recall.")
-    para("A much denser cluster can require more graph exploration or list probing at fixed effort. "
-         "IVF-Flat's larger dominant-cluster loss is consistent with the proposed failure mechanism, but is exploratory: "
+    para("A much denser cluster can require more graph exploration or list probing at fixed effort. " +
+         ("IVF-Flat's larger dominant-cluster loss is consistent with the proposed failure mechanism, but is exploratory: "
+          if groups["ivf_flat"][1]["dominant"] - groups["ivf_flat"][64]["dominant"] >
+             groups["hnsw"][1]["dominant"] - groups["hnsw"][64]["dominant"] else
+          "Dominant-cluster results do not establish greater IVF-Flat degradation; this analysis is exploratory: ") +
          "centroid occupancy and graph trajectories were not instrumented. Balanced queries heavily weight the other 31 clusters, "
-         "masking the dominant-cluster failure in overall recall. Only 32 final queries represent that cluster; larger query samples, "
+         f"masking the dominant-cluster failure in overall recall. Only {group_counts['dominant']} final queries represent that cluster; larger query samples, "
          "multiple seeds and larger imbalances were not tested.")
     para(content["limitations"])
     destination.parent.mkdir(parents=True, exist_ok=True)
