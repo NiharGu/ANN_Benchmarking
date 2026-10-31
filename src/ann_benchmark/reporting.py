@@ -1,10 +1,10 @@
-"""Five-page PDF assembled from measured records and reviewable prose sources."""
+"""Five-page assignment report with numbered sections and measurement-derived tables."""
 import json
 from xml.sax.saxutils import escape
 import numpy as np
 from reportlab.lib import colors
-from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.lib.units import inch
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.pagesizes import A4
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image, Table, TableStyle, PageBreak
 from .analysis import aggregate
 from .plotting import LABELS, imbalance_groups
@@ -13,207 +13,225 @@ from .plotting import LABELS, imbalance_groups
 def final_point(rows, name, selected):
     if selected is None:
         return None
-    points = aggregate([r for r in rows if r["dataset"] == name and r["split"] == "final"
-                        and not r["batch"] and r["key"] == selected["key"]])
+    points = aggregate([r for r in rows if r['dataset'] == name and r['split'] == 'final'
+                        and not r['batch'] and r['key'] == selected['key']])
     return points[0] if points else None
 
 
 def report(rows, summary, destination, root):
-    content = json.loads((root / "docs" / "report_content.json").read_text())
-    styles = getSampleStyleSheet()
-    styles["BodyText"].fontSize = 9
-    styles["BodyText"].leading = 12
-    styles["Heading1"].fontSize = 16
+    prose = json.loads((root / 'docs' / 'report_content.json').read_text())
+    mode, profile, env = summary['profile']['mode'], summary['profile'], summary['environment']
+    ink, accent, muted = '#172b40', '#176d7a', '#526170'
+    width = A4[0] - 84
+    styles = {
+        'title': ParagraphStyle('Title', fontName='Helvetica-Bold', fontSize=23, leading=27, textColor=colors.HexColor(ink), spaceAfter=9),
+        'subtitle': ParagraphStyle('Subtitle', fontName='Helvetica', fontSize=10, leading=14, textColor=colors.HexColor(muted), spaceAfter=12),
+        'section': ParagraphStyle('Section', fontName='Helvetica-Bold', fontSize=15, leading=19, textColor=colors.HexColor(ink), spaceAfter=9, keepWithNext=True),
+        'sub': ParagraphStyle('Subsection', fontName='Helvetica-Bold', fontSize=10.5, leading=14, textColor=colors.HexColor(accent), spaceBefore=8, spaceAfter=5, keepWithNext=True),
+        'body': ParagraphStyle('Body', fontName='Helvetica', fontSize=9.3, leading=12.6, spaceAfter=7, textColor=colors.HexColor(ink)),
+        'note': ParagraphStyle('Note', fontName='Helvetica', fontSize=8, leading=10.5, textColor=colors.HexColor(muted), spaceAfter=7),
+        'caption': ParagraphStyle('Caption', fontName='Helvetica', fontSize=8.2, leading=11, textColor=colors.HexColor(muted), spaceBefore=4, spaceAfter=9),
+        'cell': ParagraphStyle('Cell', fontName='Helvetica', fontSize=8.3, leading=10.5, textColor=colors.HexColor(ink)),
+        'header': ParagraphStyle('Header', fontName='Helvetica-Bold', fontSize=8, leading=10.3, textColor=colors.white),
+    }
     story = []
-    mode = summary["profile"]["mode"]
-    def para(text, style="BodyText"):
-        story.append(Paragraph(escape(str(text)), styles[style]))
-        story.append(Spacer(1, 5))
-    def heading(text):
-        para(text, "Heading1")
-    def picture(name, height):
-        story.append(Image(str(destination.parent / "results" / "figures" / name), width=7 * inch, height=height * inch))
-    def table(data, widths=None):
-        cells = [[Paragraph(escape(str(cell)), styles["BodyText"]) for cell in row] for row in data]
-        t = Table(cells, colWidths=widths, repeatRows=1, hAlign="LEFT")
-        t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e5e7eb")),
-                              ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                              ("LINEBELOW", (0, 0), (-1, 0), 0.5, colors.grey),
-                              ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
-        story.append(t)
-        story.append(Spacer(1, 8))
+    def text(value, style='body'):
+        story.append(Paragraph(escape(str(value)), styles[style]))
+    def section(value):
+        text(value, 'section')
+    def sub(value):
+        text(value, 'sub')
+    def table(data, fractions, caption):
+        text(caption, 'caption')
+        cells = [[Paragraph(escape(str(c)), styles['header' if i == 0 else 'cell']) for c in row]
+                 for i, row in enumerate(data)]
+        t = Table(cells, colWidths=[width * f / sum(fractions) for f in fractions], hAlign='LEFT', repeatRows=1)
+        t.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor(ink)),
+            ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#f1f5f7')]),
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 7), ('RIGHTPADDING', (0, 0), (-1, -1), 7),
+            ('TOPPADDING', (0, 0), (-1, -1), 6), ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+            ('LINEBELOW', (0, -1), (-1, -1), .5, colors.HexColor('#bdc9d2'))]))
+        story.extend([t, Spacer(1, 7)])
+    def picture(name, caption):
+        image = Image(str(destination.parent / 'results' / 'figures' / name))
+        image.drawHeight *= width / image.drawWidth
+        image.drawWidth = width
+        story.extend([image, Paragraph(escape(caption), styles['caption'])])
     def page():
         story.append(PageBreak())
-    heading(f"ANN Benchmarking — {mode.upper()}")
-    if mode != "full":
-        para("QUICK VALIDATION REPORT: subset measurements demonstrate reproduction. These are not the assignment's full-data final results.")
-    env = summary["environment"]
-    para(f"Machine: {env['cpu']}; {env['logical_cpus']} logical CPUs; "
-         f"{env['memory'].splitlines()[0]}. Python {env['python']}. One FAISS/BLAS/OpenMP thread.")
-    para("Versions: " + ", ".join(f"{k} {v}" for k, v in env["versions"].items()))
-    para(f"Seed: {summary['profile']['seed']}. Hypotheses committed at {env['hypothesis_commit'][:12]}; "
-         f"source {env['source_commit'][:12]}; fingerprint {summary['fingerprint'][:16]}.")
-    para(content["method"])
-    p = summary["profile"]
-    para(f"Each search condition has {p['repeats']} repetitions. HNSW: M={p['hnsw_m']}, efConstruction=200, "
-         f"efSearch={p['ef']}. IVF: nlist={p['nlist']}; nprobe={p['nprobe']} plus nlist, capped/deduplicated. "
-         f"IVF training uses a seeded sample of at most {p['training_limit']:,} vectors. PQ: 8 bits, "
-         "16 sub-vectors on SIFT and 20 on GloVe.")
-    para("Tuning uses query positions 0-4999; final reporting uses positions 5000-9999. Quick mode takes the first 100 of each split and the first 100,000 database vectors, recomputing exact references. ANN settings are frozen using tuning recall and QPS before final searches.")
-    data = [["Dataset", "Vectors", "Exact QPS single", "Exact QPS batch", "Stored agreement"]]
-    for name in ("sift", "glove"):
-        exact = [r for r in rows if r["dataset"] == name and r["kind"] == "exact"]
-        single = np.median([r["qps"] for r in exact if not r["batch"]])
-        batch = np.median([r["qps"] for r in exact if r["batch"]])
-        metadata = summary["datasets"][name]
-        agreement = metadata["stored_agreement"]
-        data.append([name.upper(), metadata["metadata"]["indexed"], f"{single:.1f}", f"{batch:.1f}",
-                     "N/A: subset" if agreement is None else f"{agreement:.6f}"])
-    table(data, [65, 65, 100, 100, 150])
-    para(content["timing"])
-    para("Exact search is also checked for tie-aware recall 1.0. Supplied neighbour agreement is checked only when the full original database is indexed; supplied rankings are invalid for subsets.")
+    selections = {name: summary['datasets'][name]['selections'] for name in ('sift', 'glove')}
+    points95 = {name: {kind: final_point(rows, name, s['targets']['0.95']) for kind, s in sels.items()}
+                for name, sels in selections.items()}
+    winners = {}
+    exacts = {}
+    for name in selections:
+        candidates = [r for r in points95[name].values() if r and r['recall'] >= .95]
+        winners[name] = max(candidates, key=lambda r: r['qps']) if candidates else None
+        exacts[name] = aggregate([r for r in rows if r['dataset'] == name and r['kind'] == 'exact' and not r['batch']])[0]
+
+    text('Benchmarking approximate\nnearest-neighbour search'.replace('\n', ' '), 'title')
+    text(f'CS4.406 · Information Retrieval & Extraction\nAssignment 3 · Roll number 2024115002 · {mode.upper()} results'.replace('\n', ' | '), 'subtitle')
+    if mode != 'full':
+        text('QUICK VALIDATION: subset results verify reproduction; they are not full-data assignment measurements.', 'sub')
+    sub('Overview')
+    text(prose['overview'])
+    section('1  Experimental protocol and exact baseline')
+    sub('Data, splits and correctness')
+    text(f"SIFT contains {summary['datasets']['sift']['metadata']['indexed']:,} indexed 128D vectors; GloVe contains "
+         f"{summary['datasets']['glove']['metadata']['indexed']:,} indexed 100D vectors. Both use Euclidean distance; GloVe database and query vectors are normalized. "
+         f"The first {profile['queries']:,} queries from positions 0–4999 tune parameters; {profile['queries']:,} queries from positions 5000–9999 provide held-out results. "
+         'Quick mode restricts database and query counts and recomputes exact neighbours.')
+    text(prose['method'])
+    sub('Single-thread timing and search settings')
+    text(f"FAISS and BLAS/OpenMP use one thread. Every search condition has {profile['repeats']} measured repetitions after warm-up; tables report median QPS. "
+         + prose['timing'])
+    table([
+        ['Index', 'Build settings', 'Search sweep'],
+        ['HNSW', f"M = {', '.join(map(str, profile['hnsw_m']))}; efConstruction = 200", ', '.join(map(str, profile['ef']))],
+        ['IVF-Flat / IVF-PQ', f"nlist = {', '.join(map(str, profile['nlist']))}", ', '.join(map(str, profile['nprobe'])) + '; plus nlist, capped and deduplicated'],
+    ], [1.15, 1.6, 2.5], 'Protocol. Seed 2026; IVF uses a seeded training sample of at most 200,000 vectors. PQ uses 8-bit codes: 16 sub-vectors (SIFT), 20 (GloVe).')
+    baseline = [['Dataset', 'Single QPS', 'Batch QPS', 'Batch gain', 'Stored agreement']]
+    for name in selections:
+        single = exacts[name]['qps']
+        batch = np.median([r['qps'] for r in rows if r['dataset'] == name and r['kind'] == 'exact' and r['batch']])
+        agreement = summary['datasets'][name]['stored_agreement']
+        baseline.append([name.upper(), f'{single:.1f}', f'{batch:.1f}', f'{batch/single:.2f}×', f'{agreement:.6f}' if agreement is not None else 'N/A: subset'])
+    table(baseline, [1, 1, 1, 1, 1.4], 'Table 1. Exact FAISS L2 baseline; batch search sends the entire evaluation split in one call.')
+    text(prose['batch'])
+    memory_gib = int(env['memory'].splitlines()[0].split()[1]) / 1024**2
+    text(f"Machine: {env['cpu']}; {env['logical_cpus']} logical CPUs, {memory_gib:.2f} GiB RAM. Python {env['python']}. "
+         + '; '.join(f'{k} {v}' for k,v in env['versions'].items()) + '.', 'note')
+    text(f"Provenance: hypotheses {env['hypothesis_commit'][:12]}; measured source {env['source_commit'][:12]}; fingerprint {summary['fingerprint'][:16]}. "
+         'Complete grids, environment and raw repetitions are supplied in code/ and results/results.csv.', 'note')
+
     page()
-    heading("Measured recall / speed trade-offs")
-    picture("sift_tradeoff.png", 2.8)
-    picture("glove_tradeoff.png", 2.8)
-    para("Faint points are evaluated configurations; lines show the nondominated measured final points among the configurations frozen on tuning data. Search speed uses single-query medians only. Dataset-dependent geometry and vector dimension can change traversal and scan efficiency.")
-    winners = []
-    winner_kinds = []
-    winner_points = {}
-    for name in ("sift", "glove"):
-        candidates = [final_point(rows, name, s["targets"]["0.95"])
-                      for s in summary["datasets"][name]["selections"].values()]
-        candidates = [r for r in candidates if r and r["recall"] >= 0.95]
-        if candidates:
-            winner = max(candidates, key=lambda r: r["qps"])
-            winner_points[name] = winner
-            winner_kinds.append(winner["kind"])
-            winners.append(f"{name.upper()}: {LABELS[winner['kind']]} at {winner['qps']:.1f} QPS")
+    section('2  ANN performance on SIFT and GloVe')
+    text('Parameters are selected on tuning queries before any held-out ANN evaluation. Figures show the measured final frontiers of those frozen configurations; faint points are other evaluated settings. Lines connect measurements and do not imply interpolation.', 'note')
+    picture('sift_tradeoff.png', 'Figure 1. SIFT recall–throughput trade-off. The dotted horizontal line is exact single-query throughput; the star locates exact recall 1.0. The vertical guide marks recall 0.95.')
+    picture('glove_tradeoff.png', 'Figure 2. GloVe recall–throughput trade-off, with identical series styles. Throughput is logarithmic. Hollow, differently shaped markers and distinct line patterns keep close curves identifiable.')
+    sub('Q1 · Which index is fastest at recall 0.95?')
+    for name in selections:
+        w = winners[name]
+        text(f"{name.upper()}: {LABELS[w['kind']]} reaches recall {w['recall']:.4f} at {w['qps']:,.1f} QPS among tuning-selected target settings."
+             if w else f'{name.upper()}: no tuning-selected setting reaches final recall 0.95.')
+    if all(winners.values()) and all(w['kind'] == 'hnsw' for w in winners.values()):
+        text(f"HNSW wins on both datasets. Graph navigation avoids most vector scans, whereas IVF-Flat scans the selected lists. "
+             f"HNSW requires efSearch {winners['sift']['effort']} on SIFT and {winners['glove']['effort']} on GloVe; the larger exploration budget helps explain the latter's lower QPS. "
+             'Geometry and memory-access effects were not separately instrumented.')
+
+    page()
+    section('2  Operating points and deployment costs')
+    targets = [['Dataset / index', 'Recall at ≥0.90', 'QPS', 'Recall at ≥0.95', 'QPS']]
+    costs = [['Dataset / index', 'M or nlist / effort', 'Build (s)', 'Size (MiB)', 'Bytes/vector']]
+    for name, sels in selections.items():
+        for kind, selected in sels.items():
+            targetrow = [f'{name.upper()} / {LABELS[kind]}']
+            for target in ('0.9', '0.95'):
+                r = final_point(rows, name, selected['targets'][target])
+                targetrow.extend([f"{r['recall']:.4f}" + (' *' if r['recall'] < float(target) else '') if r else 'Unreached', f"{r['qps']:,.1f}" if r else '—'])
+            targets.append(targetrow)
+            r = points95[name][kind]
+            cfg = json.loads(r['config']) if r else {}
+            costs.append([f'{name.upper()} / {LABELS[kind]}', f"{cfg.get('M', cfg.get('nlist'))} / {r['effort']}" if r else '—',
+                          f"{r['build_s']:.2f}" if r else '—', f"{r['index_bytes']/2**20:.2f}" if r else '—', f"{r['bytes_per_vector']:.2f}" if r else '—'])
+    table(targets, [1.65, 1.2, .85, 1.2, .85], 'Table 2. Fastest tuning-selected settings meeting each target; recall and QPS are held-out measurements. Unreached means no tuning setting met the target; * marks a final target miss.')
+    table(costs, [1.65, 1.2, .85, 1, 1], 'Table 3. Cost of the selected recall-0.95 setting. Effort is efSearch for HNSW or nprobe for IVF. Missing entries indicate an unreachable target.')
+    sub('Q2 · Build time, memory and the PQ trade-off')
+    text(prose['cost'])
+    for name, sels in selections.items():
+        pq = final_point(rows, name, sels['ivf_pq']['fallback'])
+        flat = final_point(rows, name, sels['ivf_flat']['targets']['0.95'] or sels['ivf_flat']['fallback'])
+        text(f"{name.upper()}: highest-tuning-recall PQ builds in {pq['build_s']:.1f} s, uses {pq['bytes_per_vector']:.1f} bytes/vector and reaches final recall {pq['recall']:.4f}. "
+             f"That is {100*(1-pq['index_bytes']/flat['index_bytes']):.1f}% smaller than the selected IVF-Flat index, whose recall is {flat['recall']:.4f}. "
+             'The storage comparison is therefore not at equal recall.')
+    sub('Q4 · 150K or 10M vectors, 100 ms/query, 16 GB RAM')
+    deployment = [['Dataset', '150K exact ms / GB', '10M exact ms / GB', '10M ANN candidate']]
+    for name, exact in exacts.items():
+        vals = [f"{1000/exact['qps']*n/exact['vector_count']:.1f} / {exact['bytes_per_vector']*n/1e9:.2f}" for n in (150000, 10000000)]
+        w = winners[name]
+        if w:
+            cfg = json.loads(w['config'])
+            setting = f"M={cfg['M']}, ef={w['effort']}" if w['kind']=='hnsw' else f"nlist={cfg['nlist']}, nprobe={w['effort']}"
+            choice = f"{LABELS[w['kind']]}: {setting}; ~{w['bytes_per_vector']*1e7/1e9:.2f} GB"
         else:
-            winners.append(f"{name.upper()}: no selected setting achieved final recall 0.95")
-    para("Fastest at final recall 0.95 among tuning-selected target settings: " + "; ".join(winners) + ".")
-    if len(winner_kinds) == 2:
-        para("The fastest index " + ("is the same on both datasets." if winner_kinds[0] == winner_kinds[1]
-                                     else "changes between datasets."))
-    if len(winner_points) == 2 and all(point["kind"] == "hnsw" for point in winner_points.values()):
-        para("HNSW navigates graph neighbours and can avoid scanning most vectors, whereas IVF-Flat scans its selected lists. "
-             f"The selected HNSW efSearch is {winner_points['sift']['effort']} on SIFT and {winner_points['glove']['effort']} on GloVe; "
-             "the greater exploration effort helps explain GloVe's lower throughput. Geometry and memory-access costs also matter, "
-             "but their individual contributions were not instrumented.")
+            choice = 'No measured recall-0.95 candidate'
+        deployment.append([name.upper(), *vals, choice])
+    table(deployment, [.75, 1.2, 1.2, 2.05], 'Table 4. Extrapolations from measured single-query exact cost and serialized bytes/vector; GB means one billion bytes.')
+    text(prose['deployment'])
+
     page()
-    heading("Target recall, build cost and memory")
-    data = [["Dataset / index", "Target", "Final recall", "QPS", "Status"]]
-    costs = [["Dataset / index", "M or nlist / effort", "Build s", "Index MiB", "Bytes / vector"]]
-    for name in ("sift", "glove"):
-        for kind, selection in summary["datasets"][name]["selections"].items():
-            for target in ("0.9", "0.95"):
-                point = final_point(rows, name, selection["targets"][target])
-                data.append([f"{name} / {LABELS[kind]}", target, f"{point['recall']:.4f}" if point else "--",
-                             f"{point['qps']:.1f}" if point else "--",
-                             ("met" if point["recall"] >= float(target) else "unmet on final") if point else "unmet on tuning"])
-            point = final_point(rows, name, selection["targets"]["0.95"])
-            config = json.loads(point["config"]) if point else {}
-            setting = f"{config.get('M', config.get('nlist'))} / {point['effort']}" if point else "--"
-            costs.append([f"{name} / {LABELS[kind]}", setting, f"{point['build_s']:.2f}" if point else "--",
-                          f"{point['index_bytes'] / 2**20:.2f}" if point else "--",
-                          f"{point['bytes_per_vector']:.2f}" if point else "--"])
-    table(data, [145, 45, 75, 70, 145])
-    table(costs, [135, 105, 70, 80, 90])
-    para(content["cost"])
-    for name in ("sift", "glove"):
-        selections = summary["datasets"][name]["selections"]
-        pq = final_point(rows, name, selections["ivf_pq"]["fallback"])
-        flat = final_point(rows, name, selections["ivf_flat"]["targets"]["0.95"] or selections["ivf_flat"]["fallback"])
-        if pq and flat:
-            para(f"{name.upper()}: at its highest tuning-recall setting, PQ builds in {pq['build_s']:.1f} s, stores {pq['bytes_per_vector']:.1f} bytes/vector "
-                 f"and achieves final recall {pq['recall']:.4f}; the selected IVF-Flat comparison stores "
-                 f"{flat['bytes_per_vector']:.1f} bytes/vector at recall {flat['recall']:.4f}. "
-                 f"Storage reduction is {100 * (1 - pq['index_bytes'] / flat['index_bytes']):.1f}%; "
-                 "the achieved recalls are shown to qualify this comparison.")
-    para("Target rows use the fastest tuning setting reaching the target, then report that same setting's final numbers. Unmet targets are neither interpolated nor retuned. Cost rows describe the selected 0.95 setting; final recall status remains visible above. Exact baseline build and bytes are also recorded in results.csv.")
+    section('3  Query difficulty on GloVe-100')
+    sub('Registered hypothesis and experimental design')
+    text(prose['difficulty_hypothesis'])
+    diff = summary['difficulty']
+    text('Relative contrast = mean Euclidean distance / nearest-neighbour distance − 1. The mean uses a fixed seeded sample of 4,096 database vectors; the nearest distance is exact. Tuning quartiles define four bins, then remain fixed for final queries. A zero nearest distance raises an error.')
+    text('Tuning boundaries: ' + ', '.join(f'{b:.4f}' for b in diff['boundaries']) + '. Each index uses its frozen tuning recall-0.95 setting; if unavailable, its highest-recall tuning setting is used.', 'note')
+    picture('query_difficulty.png', 'Figure 3. Held-out recall by difficulty. Panel (a) preserves the full recall scale; panel (b) expands the HNSW/IVF-Flat range so both lines and their differences remain visible. No data or x positions are displaced.')
+    bintable = [['Final bin', 'Queries', 'HNSW recall', 'IVF-Flat recall', 'IVF-PQ recall']]
+    for i in range(4):
+        bintable.append([f'{i+1}'+(' · hardest' if i==0 else ' · easiest' if i==3 else ''), diff['counts'][i],
+                         *['—' if diff['recalls'][k][i] is None else f"{diff['recalls'][k][i]:.4f}" for k in ('hnsw','ivf_flat','ivf_pq')]])
+    table(bintable, [1.1,.7,1.1,1.2,1.1], 'Table 5. Final bin counts and recalls. Unequal counts follow from applying tuning boundaries to held-out queries.')
+    sub('Q3 · What difficulty hides in headline recall')
+    directional = [LABELS[k] for k,v in diff['recalls'].items() if v[0] is not None and v[-1] is not None and v[0]<v[-1]]
+    text('Lower recall in the hardest than the easiest bin is observed for ' + (', '.join(directional) if directional else 'none of the indexes') + '. ' + prose['difficulty_interpretation'])
+    fallback = [LABELS[k] for k,v in diff['fallback'].items() if v]
+    if fallback:
+        text('Highest-recall tuning fallback used for ' + ', '.join(fallback) + '; this is not a recall-0.95 configuration.', 'note')
+    sub('Q5 · Two ways this benchmark could mislead')
+    text(prose['workload_limit'])
+    text(prose['machine_limit'])
+
     page()
-    heading("Part 3: Query difficulty and deployment choices")
-    picture("query_difficulty.png", 2.5)
-    diff = summary["difficulty"]
-    para(content["difficulty"])
-    para("Relative contrast = mean Euclidean distance / nearest-neighbour distance - 1. Tuning quartile boundaries: "
-         + ", ".join(f"{x:.4f}" for x in diff["boundaries"]) + ".")
-    para("Final bin counts (hardest to easiest): " + ", ".join(map(str, diff["counts"])) + ".")
-    outcomes = []
-    for kind, values in diff["recalls"].items():
-        valid = [(i, x) for i, x in enumerate(values) if x is not None]
-        relation = "consistent with" if len(valid) >= 2 and valid[0][1] < valid[-1][1] else "does not support"
-        outcomes.append(f"{LABELS[kind]} {relation} the predicted hardest/easiest contrast"
-                        + (" (highest-recall tuning fallback used)" if diff["fallback"][kind] else ""))
-    para("; ".join(outcomes) + ". This directional comparison is descriptive, without a significance claim.")
-    para("Hardest/easiest bin recall: " + "; ".join(
-        f"{LABELS[k]} {v[0]:.4f}/{v[-1]:.4f}" for k, v in diff["recalls"].items()
-        if v[0] is not None and v[-1] is not None) + ". Difficulty changes with the query mix; a high global recall can hide harder-query misses.")
-    para("Deployment estimates below assume linear exact scan cost and serialized bytes/vector, a 100 ms/query budget and 16 GB RAM (16 billion bytes). They are extrapolations, particularly at 10M, and exclude service overhead, peak training RAM and concurrent queries.")
-    for name in ("sift", "glove"):
-        exact = aggregate([r for r in rows if r["dataset"] == name and r["kind"] == "exact" and not r["batch"]])[0]
-        recommendations = []
-        for size in (150000, 10000000):
-            ms = 1000 / exact["qps"] * size / exact["vector_count"]
-            ram = exact["bytes_per_vector"] * size / 1e9
-            if ms <= 100 and ram < 16:
-                choice = "exact is a candidate within these estimates"
-            else:
-                candidates = [final_point(rows, name, s["targets"]["0.95"])
-                              for s in summary["datasets"][name]["selections"].values()]
-                candidates = [r for r in candidates if r and r["recall"] >= 0.95
-                              and r["bytes_per_vector"] * size < 16e9]
-                if candidates:
-                    chosen = max(candidates, key=lambda r: r["qps"])
-                    choice = (f"trial {LABELS[chosen['kind']]} {chosen['config']}, search effort {chosen['effort']}; "
-                              "retune and measure at this scale before deployment")
-                else:
-                    choice = "no measured ANN setting establishes a recall-0.95 solution; broaden/retune before choosing"
-            recommendations.append(f"{size:,}: exact about {ms:.1f} ms and {ram:.2f} GB; {choice}")
-        para(name.upper() + " — " + "; ".join(recommendations) + ".")
-    page()
-    heading("Part 4: Controlled cluster imbalance")
-    picture("cluster_imbalance.png", 2.6)
-    para(content["imbalance"])
-    para("HNSW M=16, efConstruction=200; IVF-Flat nlist=256. Recall axis is zoomed; QPS bars show the "
-         "observed minimum-to-maximum across timing repetitions, not confidence intervals. Dominant cluster counts at ratios 1/4/16/64: "
-         + "/".join(str(summary["imbalance"][str(r)]["counts"][0]) for r in (1, 4, 16, 64)) + ".")
-    para(f"Database count: {summary['profile']['synthetic_n']:,}; final queries: {summary['profile']['synthetic_queries']}. "
-         "Dominant weights 1, 4, 16, 64 are compared against equal weights for every other cluster.")
-    changes = {}
-    for kind in ("hnsw", "ivf_flat"):
-        points = {ratio: aggregate([r for r in rows if r["dataset"] == f"clusters-{ratio}" and r["kind"] == kind
-                                    and r["split"] == "final"])[0] for ratio in (1, 64)}
-        changes[kind] = points[1]["recall"] - points[64]["recall"]
-        frozen = summary["imbalance"]["1"]["frozen"][kind]
-        para(f"{LABELS[kind]}: frozen search effort {frozen['effort']}; control tuning target "
-             f"{'met' if frozen['target_reached'] else 'unmet, best-recall fallback used'}. "
-             f"Recall change control to ratio 64: {-changes[kind]:+.4f}; "
-             f"QPS ratio: {points[64]['qps'] / points[1]['qps']:.3f}.")
-    groups, group_counts = imbalance_groups(rows, summary)
-    para("The preregistered aggregate comparison " +
-         ("supports" if changes["ivf_flat"] > changes["hnsw"] else "does not support") +
-         " greater IVF-Flat degradation. "
-         f"Exploratory subgroup analysis added during review uses the same recorded queries: {group_counts['dominant']} "
-         f"from the dominant cluster and {group_counts['other']} from other clusters. Dominant-cluster recall, control to ratio 64: "
-         + "; ".join(f"{LABELS[k]} {groups[k][1]['dominant']:.4f} to {groups[k][64]['dominant']:.4f}" for k in ("hnsw", "ivf_flat"))
-         + ". Dashed curves show this subgroup; solid curves show overall recall.")
-    para("A much denser cluster can require more graph exploration or list probing at fixed effort. " +
-         ("IVF-Flat's larger dominant-cluster loss is consistent with the proposed failure mechanism, but is exploratory: "
-          if groups["ivf_flat"][1]["dominant"] - groups["ivf_flat"][64]["dominant"] >
-             groups["hnsw"][1]["dominant"] - groups["hnsw"][64]["dominant"] else
-          "Dominant-cluster results do not establish greater IVF-Flat degradation; this analysis is exploratory: ") +
-         "centroid occupancy and graph trajectories were not instrumented. Balanced queries heavily weight the other 31 clusters, "
-         f"masking the dominant-cluster failure in overall recall. Only {group_counts['dominant']} final queries represent that cluster; larger query samples, "
-         "multiple seeds and larger imbalances were not tested.")
-    para(content["limitations"])
+    section('Part 4: Controlled cluster imbalance')
+    sub('Registered hypothesis and one-factor design')
+    text(prose['imbalance_hypothesis'])
+    text(f"Generate {profile['synthetic_n']:,} vectors in 32 dimensions from 32 Gaussian clusters (centroid standard deviation 1, within-cluster standard deviation 0.5). "
+         f"Only the dominant cluster's occupancy weight changes: 1 is the control; 4, 16 and 64 are interventions. Centroids, spread and balanced query distribution stay fixed. "
+         f"There are separate {profile['synthetic_queries']:,}-query tuning and final sets. Seed 2026 and coupled per-cluster streams make the data reproducible.")
+    effort = summary['imbalance']['1']['frozen']
+    text(f"Rebuild HNSW (M=16, efConstruction=200) and IVF-Flat (nlist=256) for every condition; recompute exact truth. "
+         f"Control tuning selects efSearch={effort['hnsw']['effort']} and nprobe={effort['ivf_flat']['effort']}, frozen thereafter. "
+         'Control target status: ' + '; '.join(f"{LABELS[k]} {'met 0.95' if v['target_reached'] else 'unmet; best-recall fallback'}" for k,v in effort.items()) + '.', 'note')
+    picture('cluster_imbalance.png', 'Figure 4. One experiment, three complementary views: (a) balanced-query overall recall with expanded y scale; (b) exploratory dominant-cluster recall on the full scale; (c) median QPS with observed timing min–max bars, not confidence intervals. Occupancy ratios are categorical conditions.')
+    group, counts = imbalance_groups(rows, summary)
+    synthtable = [['Ratio', 'Dominant vectors', 'HNSW overall / dominant', 'IVF-Flat overall / dominant']]
+    endpoints = {}
+    for ratio in (1,4,16,64):
+        values=[]
+        for kind in ('hnsw','ivf_flat'):
+            r=aggregate([r for r in rows if r['dataset']==f'clusters-{ratio}' and r['split']=='final' and r['kind']==kind])[0]
+            endpoints[kind,ratio]=r
+            values.append(f"{r['recall']:.4f} / {group[kind][ratio]['dominant']:.4f}")
+        synthtable.append([ratio, f"{summary['imbalance'][str(ratio)]['counts'][0]:,}", *values])
+    table(synthtable, [.5,1.05,1.65,1.75], 'Table 6. Occupancy and subgroup recall; subgroup scores reuse the original recorded per-query results.')
+    sub('Q3 · Outcome, mechanism and limits')
+    changes={k:endpoints[k,1]['recall']-endpoints[k,64]['recall'] for k in ('hnsw','ivf_flat')}
+    text('The preregistered aggregate comparison ' + ('supports' if changes['ivf_flat']>changes['hnsw'] else 'does not support') + ' greater IVF-Flat degradation. ' +
+         '; '.join(f"{LABELS[k]} overall recall changes by {-changes[k]:+.4f}; QPS is {endpoints[k,64]['qps']/endpoints[k,1]['qps']:.3f}× control" for k in changes) + '.')
+    text(f"Exploratory subgroup analysis during review uses {counts['dominant']} dominant-cluster and {counts['other']} other-cluster queries. "
+         + prose['imbalance_interpretation'])
+    text(prose['imbalance_limits'], 'note')
+
     destination.parent.mkdir(parents=True, exist_ok=True)
-    def footer(canvas, doc):
-        canvas.setFont("Helvetica", 8)
-        canvas.drawString(40, 25, f"ANN Assignment 3 | {mode.upper()} | page {doc.page}")
-    SimpleDocTemplate(str(destination), pagesize=(612, 792), leftMargin=40, rightMargin=40,
-                      topMargin=35, bottomMargin=40).build(story, onFirstPage=footer, onLaterPages=footer)
+    def furniture(canvas, doc):
+        canvas.saveState()
+        canvas.setStrokeColor(colors.HexColor('#c7d2dc'))
+        canvas.setLineWidth(.5)
+        canvas.line(42, A4[1]-27, A4[0]-42, A4[1]-27)
+        canvas.setFont('Helvetica',7.2)
+        canvas.setFillColor(colors.HexColor(muted))
+        canvas.drawString(42, A4[1]-20, 'INFORMATION RETRIEVAL & EXTRACTION  /  ASSIGNMENT 3')
+        canvas.drawRightString(A4[0]-42, A4[1]-20, mode.upper())
+        canvas.line(42, 35, A4[0]-42,35)
+        canvas.drawString(42,23,'2024115002  ·  ANN benchmarking')
+        canvas.drawRightString(A4[0]-42,23,f'{doc.page} / 5')
+        canvas.restoreState()
+    SimpleDocTemplate(str(destination), pagesize=A4, leftMargin=42, rightMargin=42,
+                      topMargin=42, bottomMargin=46, title='Assignment 3 — Benchmarking Approximate Nearest Neighbour Search',
+                      author='2024115002').build(story,onFirstPage=furniture,onLaterPages=furniture)
     from pypdf import PdfReader
-    pages = len(PdfReader(destination).pages)
-    if pages > 5:
-        raise RuntimeError(f"Report is {pages} pages; tighten prose/layout before submission")
+    if len(PdfReader(destination).pages)>5:
+        raise RuntimeError('Report exceeds five pages; revise layout before submission')

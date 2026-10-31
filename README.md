@@ -246,3 +246,17 @@ same recorded per-query scores and frozen effort; no tuning was repeated.
 The dominant subgroup has only 32 queries, so its evidence is descriptive,
 not a significance claim. This analysis is in plotting.py (presentation-only,
 excluded from computation fingerprints), and is tested against generated queries.
+
+## Report layout and graph visibility
+
+The five pages cover protocol/exact baseline; main trade-offs; operating costs
+and deployment; GloVe difficulty and limitations; and synthetic imbalance.
+Numbered captions and Q1–Q5 labels connect evidence to the assignment questions.
+All figures preserve measured coordinates and use consistent colors plus
+independent dash/marker encodings. The exact baseline has a dotted reference
+line and star; near-overlapping difficulty curves have a labelled detail panel.
+Synthetic overall and subgroup recall occupy separate panels in one main figure.
+
+Tests include an exhaustive NumPy oracle for exact distances/tie-aware recall,
+identical-curve visibility regression, and report question/page/image/glyph
+checks. These additions do not change measurement source fingerprints.

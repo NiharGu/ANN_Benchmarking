@@ -49,7 +49,14 @@ def test_tiny_pipeline_resume_and_render(tmp_path):
     assert "Resume sift-tune" in second.stdout and "Resume synthetic-64" in second.stdout
     assert csv_path.read_bytes() == original
     subprocess.run(command + ["--render-only"], check=True, env=env, capture_output=True, timeout=120)
-    assert len(PdfReader(output / "report.pdf").pages) == 5
+    report = PdfReader(output / "report.pdf")
+    assert len(report.pages) == 5
+    text = "\n".join(page.extract_text() for page in report.pages)
+    assert all(f"Q{i}" in text for i in range(1, 6))
+    assert "Part 4:" in report.pages[4].extract_text()
+    assert "Part 4:" not in report.pages[3].extract_text()
+    assert "■" not in text  # Detect unsupported glyphs in numerical labels.
+    assert [len(page.images) for page in report.pages] == [0, 2, 0, 1, 1]
     assert len(list((output / "results" / "figures").glob("*.png"))) == 4
     with csv_path.open() as stream:
         rows = list(csv.DictReader(stream))
