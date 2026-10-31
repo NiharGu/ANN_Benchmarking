@@ -26,7 +26,7 @@ def figures(rows, summary, directory):
                     label=LABELS[kind], color=COLORS[kind], markersize=4)
         ax.set(xlabel="Tie-aware recall@10", ylabel="Queries / second (log scale)",
                title=f"{name.upper()} — {mode}: held-out measured trade-offs", yscale="log", xlim=(0, 1.02))
-        ax.legend(ncol=4, fontsize=8, loc="lower left")
+        ax.legend(ncol=2, fontsize=8, loc="lower left")
         ax.grid(alpha=0.2)
         fig.savefig(directory / f"{name}_tradeoff.png", dpi=180)
         plt.close(fig)

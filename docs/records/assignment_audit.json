@@ -1,5 +1,5 @@
 {
-  "audited_at": "2026-10-17T13:39:34.440149+00:00",
+  "audited_at": "2026-10-31T01:37:48.119810+00:00",
   "assignment": "Assignment 3: Benchmarking Approximate Nearest Neighbour Search",
   "status": "pass",
   "raw_rows": 1435,
@@ -341,6 +341,46 @@
       "evidence": "Control-selected effort fixed; 100K vectors, 32 dimensions and five final repetitions"
     },
     {
+      "requirement": "Exploratory hnsw, imbalance 1: subgroup traceability",
+      "status": "pass",
+      "evidence": "Reconstructed generator query labels and verified weighted subgroup recall equals raw overall recall"
+    },
+    {
+      "requirement": "Exploratory hnsw, imbalance 4: subgroup traceability",
+      "status": "pass",
+      "evidence": "Reconstructed generator query labels and verified weighted subgroup recall equals raw overall recall"
+    },
+    {
+      "requirement": "Exploratory hnsw, imbalance 16: subgroup traceability",
+      "status": "pass",
+      "evidence": "Reconstructed generator query labels and verified weighted subgroup recall equals raw overall recall"
+    },
+    {
+      "requirement": "Exploratory hnsw, imbalance 64: subgroup traceability",
+      "status": "pass",
+      "evidence": "Reconstructed generator query labels and verified weighted subgroup recall equals raw overall recall"
+    },
+    {
+      "requirement": "Exploratory ivf_flat, imbalance 1: subgroup traceability",
+      "status": "pass",
+      "evidence": "Reconstructed generator query labels and verified weighted subgroup recall equals raw overall recall"
+    },
+    {
+      "requirement": "Exploratory ivf_flat, imbalance 4: subgroup traceability",
+      "status": "pass",
+      "evidence": "Reconstructed generator query labels and verified weighted subgroup recall equals raw overall recall"
+    },
+    {
+      "requirement": "Exploratory ivf_flat, imbalance 16: subgroup traceability",
+      "status": "pass",
+      "evidence": "Reconstructed generator query labels and verified weighted subgroup recall equals raw overall recall"
+    },
+    {
+      "requirement": "Exploratory ivf_flat, imbalance 64: subgroup traceability",
+      "status": "pass",
+      "evidence": "Reconstructed generator query labels and verified weighted subgroup recall equals raw overall recall"
+    },
+    {
       "requirement": "Report length and figures",
       "status": "pass",
       "evidence": "Five pages; two main curves, one difficulty figure, one synthetic figure; Part 4 on one page"
@@ -358,7 +398,7 @@
   ],
   "interpretation_limits": [
     "IVF-PQ did not reach recall 0.90/0.95; targets are correctly marked unmet.",
-    "The chosen imbalance range did not cause substantial degradation; the Part 4 hypothesis is unsupported.",
+    "Aggregate Part 4 results do not support the hypothesis; exploratory dominant-cluster recall reveals a larger IVF-Flat failure, based on only 32 final queries.",
     "Deployment estimates at 150K/10M are extrapolations, not measurements at those scales."
   ]
 }
