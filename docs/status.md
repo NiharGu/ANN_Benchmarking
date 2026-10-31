@@ -9,7 +9,7 @@ comparison with the original assignment PDF.
   original 5,000/5,000 positional query splits.
 - Both full datasets agree with stored neighbours at tie-aware recall 1.0.
 - Report: five pages; four figures; all five assignment questions covered.
-- Re-audit: 78 raw-result/provenance checks pass.
+- Re-audit: 84 raw-result/provenance checks pass.
 - Tests: 42 passed after report, documentation and archive-refresh corrections.
 - Both hypotheses were committed before experiments; unsupported predictions and
   unreachable PQ targets are explicitly disclosed.

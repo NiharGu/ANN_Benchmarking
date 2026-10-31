@@ -60,7 +60,7 @@ proof of correctness.
 
 ## Audit evidence
 
-`records/assignment_audit.json` contains 78 independently evaluated checks against
+`records/assignment_audit.json` contains 84 independently evaluated checks against
 the full raw CSV and metadata. The test suite has 42 passing tests after the
 re-audit fixes. Final archive integrity, clean extracted quick reproduction and
 the archive hash are recorded outside the ZIP in `../submission_verification.json`.

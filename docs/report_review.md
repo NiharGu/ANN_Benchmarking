@@ -66,3 +66,7 @@ regression test uses deliberately identical curves and checks retained values,
 distinct encodings and a visible exact baseline. Larger query samples, multiple
 seeds and instrumented failure mechanisms would strengthen generalization, but
 are scientific extensions rather than missing assignment requirements.
+
+The final raw-result audit now also extracts the PDF text and checks printed
+baseline, target, cost, extrapolation, bin and subgroup numbers against recorded
+measurements, plus Q1–Q5 coverage and unsupported glyphs (84 checks total).

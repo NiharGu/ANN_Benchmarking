@@ -1,5 +1,5 @@
 {
-  "audited_at": "2026-10-31T01:37:48.119810+00:00",
+  "audited_at": "2026-10-31T01:57:57.607224+00:00",
   "assignment": "Assignment 3: Benchmarking Approximate Nearest Neighbour Search",
   "status": "pass",
   "raw_rows": 1435,
@@ -384,6 +384,36 @@
       "requirement": "Report length and figures",
       "status": "pass",
       "evidence": "Five pages; two main curves, one difficulty figure, one synthetic figure; Part 4 on one page"
+    },
+    {
+      "requirement": "Report page 1: printed numeric traceability",
+      "status": "pass",
+      "evidence": "6 formatted numeric checks reconstructed from recorded measurements"
+    },
+    {
+      "requirement": "Report page 2: printed numeric traceability",
+      "status": "pass",
+      "evidence": "4 formatted numeric checks reconstructed from recorded measurements"
+    },
+    {
+      "requirement": "Report page 3: printed numeric traceability",
+      "status": "pass",
+      "evidence": "42 formatted numeric checks reconstructed from recorded measurements"
+    },
+    {
+      "requirement": "Report page 4: printed numeric traceability",
+      "status": "pass",
+      "evidence": "19 formatted numeric checks reconstructed from recorded measurements"
+    },
+    {
+      "requirement": "Report page 5: printed numeric traceability",
+      "status": "pass",
+      "evidence": "16 formatted numeric checks reconstructed from recorded measurements"
+    },
+    {
+      "requirement": "Report questions and numerical glyphs",
+      "status": "pass",
+      "evidence": "All Q1\u2013Q5 answers present; no unsupported-glyph replacement squares"
     },
     {
       "requirement": "Hypotheses registered before measured source revision",
