@@ -1,6 +1,6 @@
 # Full-data measurement audit
 
-Completed 2026-10-31T01:38:51.267127+00:00.
+Completed 2026-10-31T01:57:16.386272+00:00.
 
 - Raw repetition rows: 1435
 - Results CSV SHA-256: `0d00022595cc8e4476ab6cd058c7566ab32a1053115d49342a44734ad2b99157`

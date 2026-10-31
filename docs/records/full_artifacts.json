@@ -1,8 +1,8 @@
 {
-  "report.pdf": "09ccd918c58d2ce1e3a0017fd07b6ef04952cd9b2f9216d7902212f56277feb8",
+  "report.pdf": "ea2615776dbf53af8a9da9413e7295745fa971dbf12439a735bd2cfccbe6147d",
   "results/results.csv": "0d00022595cc8e4476ab6cd058c7566ab32a1053115d49342a44734ad2b99157",
-  "results/figures/cluster_imbalance.png": "511d671fe362846a32b359d70ffef583166f48aeb94b1267d9cd499eb24a80e6",
-  "results/figures/glove_tradeoff.png": "3ed5ddef24a1042406553c27821d31694c1c82bb8461dacb938ed3fdd9e4602e",
-  "results/figures/query_difficulty.png": "54ef1ccdc9799323579b759d9498f46b0fd3c38658000e936a775b0fccb87482",
-  "results/figures/sift_tradeoff.png": "a746dd0ff315489ff1c6562dce023985c6f370cb7dd5a722bc299ae6d7874f12"
+  "results/figures/cluster_imbalance.png": "19b904c7b80a3c5b2570d84d058c86ff70a63edcd190836a05d482b406bba838",
+  "results/figures/glove_tradeoff.png": "718719322be55a4d2db57a6a879aa991e111872ec2648d803531becf605b8b7f",
+  "results/figures/query_difficulty.png": "88fdb9fb4658e3ad3eb54fa3f23c4f9e32c49debc8524721b3854a16e9233c5e",
+  "results/figures/sift_tradeoff.png": "c9f5ebd2f03d8076c0fe33d865e04e3c52ee5ccde7fb884d531e3e041fe4a256"
 }
