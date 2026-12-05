@@ -9,7 +9,7 @@ for variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Assignment 3 reproducible ANN benchmark")
+    parser = argparse.ArgumentParser(description="Reproducible ANN benchmark")
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--force", action="store_true", help="Ignore matching stage caches")
     parser.add_argument("--data-dir", type=Path)
@@ -26,7 +26,7 @@ def main():
         import csv
         from .plotting import figures
         from .reporting import report
-        summary = json.loads((root / "docs" / "records" / f"{profile['mode']}.json").read_text())
+        summary = json.loads((output / "summary.json").read_text())
         if summary["profile"] != profile:
             parser.error("Recorded profile differs; run benchmark before rendering")
         with (output / "results" / "results.csv").open() as stream:

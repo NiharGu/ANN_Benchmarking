@@ -5,8 +5,7 @@ created for CS4.406: Information Retrieval & Extraction, Assignment 3.
 It compares HNSW, IVF-Flat, and IVF-PQ on SIFT-128 and GloVe-100, then studies
 query difficulty and controlled cluster imbalance.
 
-This checkout keeps source code, configurations, registered hypotheses,
-and historical measurement summaries. Datasets, generated reports, raw result
+This checkout keeps source code, configurations, and experimental hypotheses. Datasets, generated reports, raw result
 exports, and run caches are omitted. Download the data separately to regenerate
 outputs.
 
@@ -89,13 +88,15 @@ condition and recompute exact truth. Select search effort on the control and
 freeze it: the historical run selected `efSearch=64` and `nprobe=8`.
 The hypothesis predicts greater aggregate recall/speed degradation for IVF-Flat.
 
-Both hypotheses were committed before experiments; see [hypothesis.md](hypothesis.md).
+The original hypotheses were committed before experiments; see [hypothesis.md](hypothesis.md).
+Git metadata is recorded when available, but running the benchmark does not
+require a Git checkout or a hypothesis commit.
 
 ## Historical findings
 
 These results come from the recorded full run, which produced 1,435 raw timing
-rows. They are not freshly measured by cloning this repository. Historical
-summaries and provenance remain in [docs/records/](docs/records/).
+rows. They are not freshly measured by cloning this repository. The figures below summarize that historical run; rerun the pipeline to obtain
+raw measurements on your own machine.
 
 ### High-recall search
 
@@ -198,6 +199,7 @@ about five minutes on the recorded laptop; runtime varies by environment.
 Outputs default to `artifacts/quick/` or `artifacts/full/`:
 
 ```text
+summary.json
 report.pdf
 results/results.csv
 results/figures/sift_tradeoff.png
@@ -214,7 +216,9 @@ and overall versus subgroup accuracy and throughput under imbalance.
 Interrupted runs resume matching stages in `.cache/`; fingerprints include
 input hashes, computation sources, configuration, environment, and hypothesis
 commit. `--render-only` regenerates plots and PDF once the matching raw CSV and
-summary exist. Historical summary JSON alone cannot regenerate every output.
+`summary.json` exist in the output directory. Summary JSON alone cannot
+regenerate every output. Generated summaries are kept with the run outputs,
+not written into the source tree.
 
 ## Code map
 
@@ -230,11 +234,5 @@ summary exist. Historical summary JSON alone cannot regenerate every output.
 | `src/ann_benchmark/pipeline.py` | Sequential orchestration and resumable stages |
 | `src/ann_benchmark/plotting.py` | Trade-off, difficulty, imbalance figures |
 | `src/ann_benchmark/reporting.py` | PDF generation |
-| `configs/` | Full, quick, tiny smoke-test profiles |
-| `docs/records/` | Historical summaries and audits |
-| `scripts/` | Original assignment auditing, supervision, AI export, packaging |
-
-Assignment packaging utilities remain for reference. They require regenerated
-full artifacts and complete AI transcripts, which this source-focused checkout
-does not include. Historical audits describe the original run, not a fresh
-validation of the cleaned workspace.
+| `configs/` | Full and quick benchmark profiles |
+| `docs/report_content.json` | Text template used by the PDF generator |

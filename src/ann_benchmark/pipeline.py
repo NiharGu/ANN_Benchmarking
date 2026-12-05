@@ -221,7 +221,7 @@ class Runner:
         self.output.mkdir(parents=True, exist_ok=True)
         write_csv(self.output / "results" / "results.csv", self.rows)
         atomic_json(self.cache / "summary.json", self.summary)
-        atomic_json(self.root / "docs" / "records" / f"{self.profile['mode']}.json", self.summary)
+        atomic_json(self.output / "summary.json", self.summary)
         from .plotting import figures
         from .reporting import report
         figures(self.rows, self.summary, self.output / "results" / "figures")

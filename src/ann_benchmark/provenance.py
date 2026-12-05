@@ -1,4 +1,4 @@
-"""Fingerprints, committed hypothesis registration and run environment."""
+"""Input/source fingerprints and optional Git metadata for reproducible runs."""
 import hashlib
 import importlib.metadata
 import json
@@ -9,19 +9,21 @@ import subprocess
 
 
 def git(root, *args):
-    return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
+    try:
+        return subprocess.check_output(["git", "-C", str(root), *args], text=True,
+                                       stderr=subprocess.DEVNULL).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return ""
 
 
 def environment(root):
     hypothesis = git(root, "log", "-1", "--format=%H", "--", "hypothesis.md")
-    if not hypothesis or git(root, "status", "--porcelain", "--", "hypothesis.md"):
-        raise RuntimeError("Commit hypothesis.md before running experiments")
     cpu = platform.processor()
     if Path("/proc/cpuinfo").exists():
         cpu = next((line.split(":", 1)[1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines()
                     if line.startswith("model name")), cpu)
     memory = Path("/proc/meminfo").read_text() if Path("/proc/meminfo").exists() else "unknown"
-    return {"hypothesis_commit": hypothesis, "source_commit": git(root, "rev-parse", "HEAD"),
+    return {"hypothesis_commit": hypothesis or "unavailable", "source_commit": git(root, "rev-parse", "HEAD") or "unavailable",
             "source_dirty": bool(git(root, "status", "--porcelain")),
             "python": platform.python_version(), "platform": platform.platform(),
             "cpu": cpu, "logical_cpus": os.cpu_count(), "memory": memory,
