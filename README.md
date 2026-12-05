@@ -5,7 +5,7 @@ created for CS4.406: Information Retrieval & Extraction, Assignment 3.
 It compares HNSW, IVF-Flat, and IVF-PQ on SIFT-128 and GloVe-100, then studies
 query difficulty and controlled cluster imbalance.
 
-This checkout keeps source code, tests, configurations, registered hypotheses,
+This checkout keeps source code, configurations, registered hypotheses,
 and historical measurement summaries. Datasets, generated reports, raw result
 exports, and run caches are omitted. Download the data separately to regenerate
 outputs.
@@ -189,9 +189,6 @@ bash run_all.sh --data-dir /path/to/data
 
 # Ignore matching stage caches for a fresh quick measurement.
 bash run_all.sh --quick --force --data-dir /path/to/data
-
-# Unit and integration tests use small fixtures.
-.venv/bin/python -m pytest -q
 ```
 
 Quick mode preserves query positions 0–99 and 5000–5099 and recomputes exact
@@ -234,7 +231,6 @@ summary exist. Historical summary JSON alone cannot regenerate every output.
 | `src/ann_benchmark/plotting.py` | Trade-off, difficulty, imbalance figures |
 | `src/ann_benchmark/reporting.py` | PDF generation |
 | `configs/` | Full, quick, tiny smoke-test profiles |
-| `tests/` | Correctness, pipeline, provenance, plotting, packaging checks |
 | `docs/records/` | Historical summaries and audits |
 | `scripts/` | Original assignment auditing, supervision, AI export, packaging |
 

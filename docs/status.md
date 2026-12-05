@@ -1,8 +1,6 @@
 # Verification and delivery status
 
-The full implementation and experiments are complete. This file supersedes the
-earlier in-progress launch notes. See assignment_checklist.md for the direct
-comparison with the original assignment PDF.
+The full implementation and experiments are complete. This file records the historical full-data run.
 
 - Roll number: 2024115002.
 - Full results: 1,435 raw repetition rows, both complete standard databases and
@@ -10,7 +8,6 @@ comparison with the original assignment PDF.
 - Both full datasets agree with stored neighbours at tie-aware recall 1.0.
 - Report: five pages; four figures; all five assignment questions covered.
 - Re-audit: 84 raw-result/provenance checks pass.
-- Tests: 42 passed after report, documentation and archive-refresh corrections.
 - Both hypotheses were committed before experiments; unsupported predictions and
   unreachable PQ targets are explicitly disclosed.
 - Original extracted-archive reproduction passed in 255.8 seconds. The refreshed
@@ -23,9 +20,7 @@ The remaining changes in this re-audit affect presentation, auditing and packagi
 no benchmark values were altered or replaced by invented measurements.
 
 The report has been redesigned with numbered figures/tables, explicit Q1–Q5
-answers, an exact-reference line and overlap-resistant graph styles. Additional
-NumPy-oracle and visualization regression tests strengthen correctness evidence.
-Current artifact checksums and audit time are in records/full_artifacts.json and
+answers, an exact-reference line and overlap-resistant graph styles. Current artifact checksums and audit time are in records/full_artifacts.json and
 records/full_completion.md. The extracted ZIP verification remains bound to its
 SHA-256 in ../submission_verification.json.
 
