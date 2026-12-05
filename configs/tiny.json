@@ -1,0 +1,6 @@
+{
+  "mode": "tiny", "limit": 1024, "queries": 8, "repeats": 1,
+  "seed": 2026, "training_limit": 1024,
+  "hnsw_m": [8], "ef": [16, 64], "nlist": [4], "nprobe": [1, 4],
+  "synthetic_n": 2048, "synthetic_queries": 16
+}

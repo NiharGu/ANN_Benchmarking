@@ -1,0 +1,7 @@
+{
+  "mode": "quick", "limit": 100000, "queries": 100, "repeats": 3,
+  "seed": 2026, "training_limit": 100000,
+  "hnsw_m": [8, 16], "ef": [16, 64, 256],
+  "nlist": [64, 256], "nprobe": [1, 8, 32, 128],
+  "synthetic_n": 20000, "synthetic_queries": 100
+}
